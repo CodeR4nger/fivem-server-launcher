@@ -110,6 +110,26 @@ public class ServerCatalogDownloadTests
         Assert.Null(snapshot);
     }
 
+    [Fact]
+    public async Task GetSnapshot_ShouldReportEachDownloadButNotACachedAnswerOrAnOutage()
+    {
+        // Given — one good download, then an outage
+        var handler = new SequenceHandler(
+            () => Ok(new ByteArrayContent(OneServer())),
+            () => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+        var downloads = 0;
+        var catalog = new ServerCatalog(new HttpClient(handler), downloaded: () => downloads++);
+
+        // When
+        await catalog.GetSnapshotAsync();
+        await catalog.GetSnapshotAsync();
+        await catalog.GetSnapshotAsync(forceRefresh: true);
+
+        // Then
+        Assert.Equal(2, handler.RequestCount);
+        Assert.Equal(1, downloads);
+    }
+
     private static HttpResponseMessage Ok(HttpContent content) =>
         new(HttpStatusCode.OK) { Content = content };
 

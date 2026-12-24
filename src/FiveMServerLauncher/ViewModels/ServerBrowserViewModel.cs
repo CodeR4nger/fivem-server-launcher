@@ -16,6 +16,11 @@ public sealed class ServerBrowserViewModel : INotifyPropertyChanged
     private static readonly TimeSpan DefaultRefreshCooldown = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan DefaultSearchDebounce = TimeSpan.FromMilliseconds(250);
 
+    // Long enough that a detour to another page finds the list as it was left.
+    private static readonly TimeSpan HiddenRowsLifetime = TimeSpan.FromMinutes(5);
+
+    private static readonly IReadOnlySet<string> NoServers = new HashSet<string>();
+
     private readonly ServerCatalog _catalog;
     private readonly IServerEnrichmentService _enrichment;
     private readonly IServerRepository _repository;
@@ -25,6 +30,7 @@ public sealed class ServerBrowserViewModel : INotifyPropertyChanged
     private readonly ILocalizer _localizer;
     private readonly TimeSpan _searchDebounce;
     private readonly Func<TimeSpan, CancellationToken, Task> _searchDelay;
+    private readonly Func<TimeSpan, CancellationToken, Task> _hiddenRowsDelay;
 
     public ServerBrowserViewModel(
         ServerCatalog catalog,
@@ -34,7 +40,8 @@ public sealed class ServerBrowserViewModel : INotifyPropertyChanged
         TimeSpan? refreshCooldown = null,
         TimeSpan? searchDebounce = null,
         Func<TimeSpan, CancellationToken, Task>? searchDelay = null,
-        CancellationToken? cancellationToken = null)
+        CancellationToken? cancellationToken = null,
+        Func<TimeSpan, CancellationToken, Task>? hiddenRowsDelay = null)
     {
         _catalog = catalog;
         _enrichment = enrichment;
@@ -44,6 +51,7 @@ public sealed class ServerBrowserViewModel : INotifyPropertyChanged
         _refreshCooldown = refreshCooldown ?? DefaultRefreshCooldown;
         _searchDebounce = searchDebounce ?? DefaultSearchDebounce;
         _searchDelay = searchDelay ?? ((duration, token) => Task.Delay(duration, token));
+        _hiddenRowsDelay = hiddenRowsDelay ?? ((duration, token) => Task.Delay(duration, token));
         _cancellationToken = cancellationToken ?? CancellationToken.None;
         Servers = new ObservableCollection<ServerBrowserItem>();
         RefreshCommand = new AsyncRelayCommand(RefreshAsync, () => !IsRefreshing);
@@ -289,7 +297,7 @@ public sealed class ServerBrowserViewModel : INotifyPropertyChanged
 
         try
         {
-            await _enrichment.RefreshAsync(forceRefresh: true);
+            await _enrichment.RefreshAsync(forceRefresh: true, NoServers);
         }
         catch (Exception)
         {
@@ -405,6 +413,50 @@ public sealed class ServerBrowserViewModel : INotifyPropertyChanged
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowsLoadFailure)));
             }
         }
+    }
+
+    private CancellationTokenSource? _hiddenRowsRelease;
+
+    /// <summary>
+    /// Whether the page is on screen. A page left for the whole hidden lifetime releases its
+    /// ~32k rows; filters, search and sort stay, and the next visit loads the rows again.
+    /// </summary>
+    public void SetShown(bool shown)
+    {
+        _hiddenRowsRelease?.Cancel();
+        _hiddenRowsRelease = null;
+
+        if (!shown)
+        {
+            _hiddenRowsRelease = CancellationTokenSource.CreateLinkedTokenSource(_cancellationToken);
+            _ = ReleaseHiddenRowsAsync(_hiddenRowsRelease.Token);
+        }
+    }
+
+    private async Task ReleaseHiddenRowsAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            // A refresh still running (or cooling down) would refuse the reload on return.
+            do
+            {
+                await _hiddenRowsDelay(HiddenRowsLifetime, cancellationToken);
+            }
+            while (IsRefreshing);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        if (cancellationToken.IsCancellationRequested || Servers.Count == 0)
+        {
+            return;
+        }
+
+        _hasLoaded = false;
+        Servers = [];
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsNoMatch)));
     }
 
     /// <summary>

@@ -18,6 +18,8 @@ internal sealed class FakeServerEnrichmentService : IServerEnrichmentService
 
     public string? LastRequestedIconUrl { get; private set; }
 
+    public IReadOnlySet<string>? LastRequestedCfxIds { get; private set; }
+
     public int ResolveCalls { get; private set; }
 
     public bool ThrowOnResolve { get; set; }
@@ -26,8 +28,11 @@ internal sealed class FakeServerEnrichmentService : IServerEnrichmentService
 
     public Task? RefreshDelay { get; set; }
 
-    public Task<IReadOnlyDictionary<string, ServerPresence>?> RefreshAsync(bool forceRefresh = false)
+    public Task<IReadOnlyDictionary<string, ServerPresence>?> RefreshAsync(
+        bool forceRefresh = false,
+        IReadOnlySet<string>? cfxIds = null)
     {
+        LastRequestedCfxIds = cfxIds;
         return RefreshCoreAsync(forceRefresh);
     }
 

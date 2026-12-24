@@ -120,6 +120,21 @@ public partial class MainViewModelTests
         Assert.Equal(2, vm.OnlineServerCount);
     }
 
+    [Fact]
+    public async Task RefreshServerInfo_ShouldAskOnlyForTheSavedServers()
+    {
+        // Given
+        var enrichment = new FakeServerEnrichmentService();
+        var vm = CreateViewModel(
+            new FakeGameProcessLauncher(), CfxJson("gta5"), TwoSavedServers(), enrichment: enrichment);
+
+        // When
+        await vm.RefreshServerInfoAsync();
+
+        // Then
+        Assert.Equal(["abc123", "def456"], enrichment.LastRequestedCfxIds!.Order());
+    }
+
     private static MainViewModel CreateViewModelWithPendingRefresh(TaskCompletionSource refresh) =>
         CreateViewModel(
             new FakeGameProcessLauncher(),
@@ -159,7 +174,9 @@ public partial class MainViewModelTests
         private static readonly ServerPresence Online = new(
             true, 5, 10, null, "https://cfx-server-metadata.cfx-services.net/images/a", null, null, null);
 
-        public Task<IReadOnlyDictionary<string, ServerPresence>?> RefreshAsync(bool forceRefresh = false) =>
+        public Task<IReadOnlyDictionary<string, ServerPresence>?> RefreshAsync(
+            bool forceRefresh = false,
+            IReadOnlySet<string>? cfxIds = null) =>
             Task.FromResult<IReadOnlyDictionary<string, ServerPresence>?>(
                 new Dictionary<string, ServerPresence> { ["abc123"] = Online, ["def456"] = Online });
 

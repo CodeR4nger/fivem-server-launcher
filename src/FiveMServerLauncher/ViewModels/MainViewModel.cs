@@ -267,6 +267,7 @@ public class MainViewModel : INotifyPropertyChanged
         {
             if (SetProperty(ref _currentPage, value))
             {
+                Browser.SetShown(value == AppPage.Browse);
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsServersPage)));
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsBrowsePage)));
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSettingsPage)));
@@ -1271,22 +1272,18 @@ public class MainViewModel : INotifyPropertyChanged
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var presence = await _enrichment.RefreshAsync(forceRefresh);
+        // Taken before the awaits: they let the user add, delete or reorder rows meanwhile.
+        var rows = SavedServers.Where(row => row.HasCfxId).ToArray();
+        var presence = await _enrichment.RefreshAsync(forceRefresh, rows.Select(row => row.CfxId!).ToHashSet());
 
         if (presence is null)
         {
             return;
         }
 
-        // A copy: the icon awaits below let the user add, delete or reorder rows meanwhile.
-        foreach (var item in SavedServers.ToArray())
+        foreach (var item in rows)
         {
             cancellationToken.ThrowIfCancellationRequested();
-
-            if (!item.HasCfxId)
-            {
-                continue;
-            }
 
             var serverPresence = presence.TryGetValue(item.CfxId!, out var found)
                 ? found

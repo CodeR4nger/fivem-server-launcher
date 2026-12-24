@@ -77,19 +77,34 @@ public sealed class ServerBrowserItem : INotifyPropertyChanged
 
     private Func<Task>? _iconRequest;
     private bool _iconRequested;
-    private byte[]? _icon;
+
+    // Weak: the bounded icon caches own the bytes. A row that kept its own reference would
+    // hold every icon ever scrolled past for as long as the list lives.
+    private WeakReference<byte[]>? _icon;
 
     public byte[]? Icon
     {
         get
         {
+            if (_icon is not null)
+            {
+                if (_icon.TryGetTarget(out var icon))
+                {
+                    return icon;
+                }
+
+                // Evicted since: ask again. A row that never got an icon does not.
+                _icon = null;
+                _iconRequested = false;
+            }
+
             if (!_iconRequested && _iconRequest is not null)
             {
                 _iconRequested = true;
                 _ = _iconRequest();
             }
 
-            return _icon;
+            return _icon is not null && _icon.TryGetTarget(out var loaded) ? loaded : null;
         }
     }
 
@@ -100,7 +115,7 @@ public sealed class ServerBrowserItem : INotifyPropertyChanged
 
     public void SetIcon(byte[] icon)
     {
-        _icon = icon;
+        _icon = new WeakReference<byte[]>(icon);
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Icon)));
     }
 

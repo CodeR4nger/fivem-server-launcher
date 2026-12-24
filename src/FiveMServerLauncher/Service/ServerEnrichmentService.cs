@@ -19,7 +19,13 @@ public sealed record ServerPresence(
 
 public interface IServerEnrichmentService
 {
-    Task<IReadOnlyDictionary<string, ServerPresence>?> RefreshAsync(bool forceRefresh = false);
+    /// <summary>
+    /// The presence of the published servers among <paramref name="cfxIds"/> (every published
+    /// server when null); null on an outage.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, ServerPresence>?> RefreshAsync(
+        bool forceRefresh = false,
+        IReadOnlySet<string>? cfxIds = null);
 
     Task<byte[]?> GetIconAsync(string iconUrl);
 
@@ -87,7 +93,9 @@ public sealed class ServerEnrichmentService : IServerEnrichmentService
     {
     }
 
-    public async Task<IReadOnlyDictionary<string, ServerPresence>?> RefreshAsync(bool forceRefresh = false)
+    public async Task<IReadOnlyDictionary<string, ServerPresence>?> RefreshAsync(
+        bool forceRefresh = false,
+        IReadOnlySet<string>? cfxIds = null)
     {
         var mayForce = forceRefresh && _timeProvider.GetUtcNow() - _lastForcedAt >= _forceCooldown;
         var snapshot = await _catalog.GetSnapshotAsync(mayForce);
@@ -102,30 +110,34 @@ public sealed class ServerEnrichmentService : IServerEnrichmentService
             _lastForcedAt = _timeProvider.GetUtcNow();
         }
 
-        return snapshot
-            .Where(s => s.HasData && !string.IsNullOrEmpty(s.EndPoint))
-            .GroupBy(s => s.EndPoint!)
-            .ToDictionary(
-                g => g.Key,
-                g =>
-                {
-                    var server = g.First();
+        var presence = new Dictionary<string, ServerPresence>();
 
-                    // The same info the connect route uses, so the detail pane shows
-                    // exactly what a connect would apply.
-                    var info = server.Info;
+        foreach (var server in snapshot)
+        {
+            // A duplicate listing is ignored: the first one wins.
+            if (server.HasData
+                && !string.IsNullOrEmpty(server.EndPoint)
+                && (cfxIds is null || cfxIds.Contains(server.EndPoint))
+                && !presence.ContainsKey(server.EndPoint))
+            {
+                presence.Add(server.EndPoint, ToPresence(server));
+            }
+        }
 
-                    return new ServerPresence(
-                        Online: true,
-                        server.Players,
-                        server.MaxPlayers,
-                        info.GameClient,
-                        server.IconUrl,
-                        info.EnforceGameBuild,
-                        info.PureLevel,
-                        info.SteamEnforced);
-                });
+        return presence;
     }
+
+    // The same info the connect route uses, so the detail pane shows exactly what a connect
+    // would apply.
+    private static ServerPresence ToPresence(CatalogServer server) => new(
+        Online: true,
+        server.Players,
+        server.MaxPlayers,
+        server.Info.GameClient,
+        server.IconUrl,
+        server.Info.EnforceGameBuild,
+        server.Info.PureLevel,
+        server.Info.SteamEnforced);
 
     public Task<byte[]?> GetIconAsync(string iconUrl)
     {

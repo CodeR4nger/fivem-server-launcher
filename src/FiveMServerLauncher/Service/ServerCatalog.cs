@@ -11,7 +11,8 @@ public class ServerCatalog(
     TimeProvider? timeProvider = null,
     TimeSpan? cacheTtl = null,
     IDnsResolver? dnsResolver = null,
-    long? maxPayloadBytes = null)
+    long? maxPayloadBytes = null,
+    Action? downloaded = null)
 {
     private static readonly string CatalogUrl = "https://frontend.cfx-services.net/api/servers/streamRedir/";
     private const long DefaultMaxPayloadBytes = 64 * 1024 * 1024;
@@ -152,6 +153,7 @@ public class ServerCatalog(
                 }
 
                 CacheServers(servers);
+                downloaded?.Invoke();
 
                 return servers;
             }

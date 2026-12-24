@@ -64,7 +64,10 @@ public partial class App : Application
         {
             Timeout = TimeSpan.FromSeconds(15)
         };
-        var catalog = new ServerCatalog(ServerCatalog.CreateHttpClient());
+        var memoryTrimmer = new MemoryTrimmer();
+        var catalog = new ServerCatalog(
+            ServerCatalog.CreateHttpClient(),
+            downloaded: () => _ = memoryTrimmer.RequestTrim());
         var resolver = new ServerResolver(
             new CfxService(httpClient),
             catalog,
@@ -155,8 +158,16 @@ public partial class App : Application
 
         // A minimized, inactive or tray-hidden window parks the enrichment loop (no idle
         // catalog downloads while the game runs in front); coming back releases it at once.
-        void ReportAttendance(object? sender, EventArgs args) =>
+        void ReportAttendance(object? sender, EventArgs args)
+        {
             viewModel.SetWindowAttended(trayWindow.IsAttended);
+
+            if (!trayWindow.IsAttended)
+            {
+                _ = memoryTrimmer.RequestTrim();
+            }
+        }
+
         window.StateChanged += (_, _) => trayWindow.OnStateChanged();
         window.StateChanged += (_, _) => RememberPlacement();
         window.Activated += ReportAttendance;

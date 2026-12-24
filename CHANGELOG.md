@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 ### Changed
-- **Lower memory use** — the launcher now keeps only the server details it uses instead of everything CFX publishes, cutting its idle memory by about 100 MB.
+- **Lower memory use** — the launcher now keeps only the server details it uses instead of everything CFX publishes, returns unused memory to Windows after each update of the list and when you leave the window, and lets go of the Browse list five minutes after you leave that page. Idle memory drops from about 263 MB to about 140 MB.
 - **Smaller server list download** — about 6 MB instead of 20 MB, so Browse and the online status also work on slower connections.
 
 ### Fixed
