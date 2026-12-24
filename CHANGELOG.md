@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.4.1] (2026-12-24)
 
 ### Changed
 - **Lower memory use** — the launcher now keeps only the server details it uses instead of everything CFX publishes, returns unused memory to Windows after each update of the list and when you leave the window, and lets go of the Browse list five minutes after you leave that page. Idle memory drops from about 263 MB to about 140 MB.
