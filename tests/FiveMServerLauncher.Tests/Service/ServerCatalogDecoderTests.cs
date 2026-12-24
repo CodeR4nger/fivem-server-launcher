@@ -1,3 +1,4 @@
+using FiveMServerLauncher.Core.Enums;
 using FiveMServerLauncher.Service;
 using System.IO;
 using Xunit;
@@ -27,7 +28,7 @@ public class ServerCatalogDecoderTests
         // Then
         var server = Assert.Single(servers!);
         Assert.Equal("y4lg95", server.EndPoint);
-        Assert.Equal("Test Server", server.Data.Hostname);
+        Assert.Equal("Test Server", server.DisplayName);
     }
 
     [Fact]
@@ -69,7 +70,7 @@ public class ServerCatalogDecoderTests
         var server = Assert.Single(servers!);
         Assert.Equal(
             ["149.56.120.52:30320", "play.example.com:30120"],
-            server.Data.ConnectEndPoints);
+            server.ConnectEndPoints);
     }
 
     [Fact]
@@ -138,10 +139,10 @@ public class ServerCatalogDecoderTests
         // Then
         var server = Assert.Single(servers!);
         Assert.Equal("y4lg95", server.EndPoint);
-        Assert.Equal("gta5", server.Data.Vars["gamename"]);
-        Assert.Equal("3095", server.Data.Vars["sv_enforceGameBuild"]);
-        Assert.Equal("1", server.Data.Vars["sv_pureLevel"]);
-        Assert.Equal("on", server.Data.Vars["requestSteamTicket"]);
+        Assert.Equal(GameClient.FiveM, server.Info.GameClient);
+        Assert.Equal(3095, server.Info.EnforceGameBuild);
+        Assert.Equal(1, server.Info.PureLevel);
+        Assert.True(server.Info.RequestSteamTicket);
     }
 
     [Fact]
@@ -234,7 +235,7 @@ public class ServerCatalogDecoderTests
 
     // Every decode reads through a stream that hands out a few bytes per read, so length
     // prefixes and frames always straddle reads — the shape of a real network body.
-    private static Task<IReadOnlyList<Master.Server>?> DecodeTrickled(byte[] body, long maxBytes = long.MaxValue)
+    private static Task<IReadOnlyList<CatalogServer>?> DecodeTrickled(byte[] body, long maxBytes = long.MaxValue)
     {
         return ServerCatalogDecoder.DecodeAsync(new TrickleStream(body, 3), maxBytes, CancellationToken.None);
     }

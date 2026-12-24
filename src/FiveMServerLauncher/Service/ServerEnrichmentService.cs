@@ -103,7 +103,7 @@ public sealed class ServerEnrichmentService : IServerEnrichmentService
         }
 
         return snapshot
-            .Where(s => s.Data is not null && !string.IsNullOrEmpty(s.EndPoint))
+            .Where(s => s.HasData && !string.IsNullOrEmpty(s.EndPoint))
             .GroupBy(s => s.EndPoint!)
             .ToDictionary(
                 g => g.Key,
@@ -111,16 +111,16 @@ public sealed class ServerEnrichmentService : IServerEnrichmentService
                 {
                     var server = g.First();
 
-                    // The same vars → info mapping the connect route uses, so the
-                    // detail pane shows exactly what a connect would apply.
-                    var info = CfxVars.ToServerInfo(g.Key, projectName: null, server.Data!.Vars, requestSteamTicket: null);
+                    // The same info the connect route uses, so the detail pane shows
+                    // exactly what a connect would apply.
+                    var info = server.Info;
 
                     return new ServerPresence(
                         Online: true,
-                        server.Data.Clients,
-                        server.Data.SvMaxclients,
+                        server.Players,
+                        server.MaxPlayers,
                         info.GameClient,
-                        CfxVars.TryGetIconUrl(server.Data.Vars),
+                        server.IconUrl,
                         info.EnforceGameBuild,
                         info.PureLevel,
                         info.SteamEnforced);

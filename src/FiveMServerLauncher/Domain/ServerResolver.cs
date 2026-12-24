@@ -189,7 +189,7 @@ public class ServerResolver(
             : BuildUnvalidatedProfile(address);
     }
 
-    private async Task<Master.Server?> FindUniqueByHostAsync(string host)
+    private async Task<CatalogServer?> FindUniqueByHostAsync(string host)
     {
         var matches = await serverCatalog.FindByEndpointHostAsync(host);
 
@@ -205,19 +205,14 @@ public class ServerResolver(
         };
     }
 
-    private ServerProfile BuildValidatedProfile(Master.Server server)
+    private ServerProfile BuildValidatedProfile(CatalogServer server)
     {
-        var vars = server.Data.Vars;
-        var info = CfxVars.ToServerInfo(
-            server.EndPoint,
-            vars.TryGetValue("sv_projectName", out var projectName) ? projectName : server.Data.Hostname,
-            vars,
-            CfxVars.TryGetString(vars, "requestSteamTicket"));
+        var info = server.Info;
 
         return new ServerProfile
         {
             CfxId = info.CfxId,
-            Address = server.Data.ConnectEndPoints.FirstOrDefault(),
+            Address = server.ConnectEndPoints.FirstOrDefault(),
             ProjectName = info.ProjectName,
             GameClient = info.GameClient,
             Requirements = requirementsResolver.Resolve(info),

@@ -75,7 +75,7 @@ public partial class MainViewModelTests
         // Given
         var repository = new InMemoryServerRepository { WriteFailure = failure };
         var vm = CreateViewModel(new FakeGameProcessLauncher(), CfxJson("gta5"), repository);
-        var item = ServerBrowserItem.FromServer(new Master.Server
+        var item = TestCatalog.BrowserItem(new Master.Server
         {
             EndPoint = "y4lg95",
             Data = new Master.ServerData { Vars = { ["sv_projectName"] = "Discovered" } }

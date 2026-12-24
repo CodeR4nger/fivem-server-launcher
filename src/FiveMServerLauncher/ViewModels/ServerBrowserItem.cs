@@ -106,31 +106,21 @@ public sealed class ServerBrowserItem : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public static ServerBrowserItem FromServer(Master.Server server)
+    public static ServerBrowserItem FromServer(CatalogServer server)
     {
-        var data = server.Data;
-        var address = ResolveAddress(server);
-
         return new ServerBrowserItem(
             server.EndPoint,
-            StripColorCodes(ResolveName(data)),
-            CfxVars.TryGetGameClient(data.Vars),
-            data.Clients,
-            data.SvMaxclients,
-            address,
-            CfxVars.TryGetIconUrl(data.Vars));
+            StripColorCodes(server.DisplayName),
+            server.Info.GameClient,
+            server.Players,
+            server.MaxPlayers,
+            ResolveAddress(server),
+            server.IconUrl);
     }
 
-    private static string ResolveName(Master.ServerData data)
+    private static string ResolveAddress(CatalogServer server)
     {
-        return data.Vars.TryGetValue("sv_projectName", out var projectName) && !string.IsNullOrWhiteSpace(projectName)
-            ? projectName
-            : data.Hostname;
-    }
-
-    private static string ResolveAddress(Master.Server server)
-    {
-        var endpoint = server.Data.ConnectEndPoints.FirstOrDefault();
+        var endpoint = server.ConnectEndPoints.FirstOrDefault();
 
         return string.IsNullOrEmpty(endpoint) || CatalogEndpoint.IsHidden(endpoint)
             ? ServerAddress.FromCfxId(server.EndPoint)

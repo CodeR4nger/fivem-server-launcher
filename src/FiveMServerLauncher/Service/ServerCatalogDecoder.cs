@@ -7,10 +7,15 @@ namespace FiveMServerLauncher.Service;
 /// Decodes the streamRedir catalog body (frames of uint32 LE length + protobuf
 /// <c>master.Server</c>) straight from the response stream, so the ~20 MB body is never
 /// held in memory: the only payload buffer is one frame (the largest real frame is ~12 KB).
+/// Each frame is reduced to a <see cref="CatalogServer"/> at once; no protobuf object outlives it.
 /// </summary>
 public static class ServerCatalogDecoder
 {
     private const int InitialFrameBufferBytes = 16 * 1024;
+
+    // Fields the schema does not declare are dropped while parsing instead of being copied.
+    private static readonly MessageParser<Master.Server> FrameParser =
+        Master.Server.Parser.WithDiscardUnknownFields(true);
 
     /// <summary>
     /// Truncated trailing length prefix or frame → the frames decoded so far; a corrupt
@@ -18,13 +23,13 @@ public static class ServerCatalogDecoder
     /// outage, never a partial catalog). A claimed frame length is never pre-allocated:
     /// the frame buffer grows only as bytes actually arrive.
     /// </summary>
-    public static async Task<IReadOnlyList<Master.Server>?> DecodeAsync(
+    public static async Task<IReadOnlyList<CatalogServer>?> DecodeAsync(
         Stream source,
         long maxBytes,
         CancellationToken cancellationToken)
     {
         var reader = new CappedReader(source, maxBytes);
-        var servers = new List<Master.Server>();
+        var servers = new List<CatalogServer>();
         var prefix = new byte[sizeof(uint)];
         var frame = new byte[InitialFrameBufferBytes];
 
@@ -69,7 +74,7 @@ public static class ServerCatalogDecoder
 
             try
             {
-                servers.Add(Master.Server.Parser.ParseFrom(frame, 0, (int)length));
+                servers.Add(CatalogServer.FromProto(FrameParser.ParseFrom(frame, 0, (int)length)));
             }
             catch (InvalidProtocolBufferException)
             {

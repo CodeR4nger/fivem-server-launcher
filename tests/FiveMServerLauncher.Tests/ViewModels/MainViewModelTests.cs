@@ -3393,7 +3393,7 @@ public partial class MainViewModelTests
         var repository = new InMemoryServerRepository();
         var vm = CreateViewModel(new FakeGameProcessLauncher(), CfxJson("gta5"), repository);
         await vm.InitializeAsync();
-        var item = ServerBrowserItem.FromServer(new Master.Server
+        var item = TestCatalog.BrowserItem(new Master.Server
         {
             EndPoint = "y4lg95",
             Data = new Master.ServerData
@@ -3424,7 +3424,7 @@ public partial class MainViewModelTests
         repository.Add(SavedServer.Create("Mine", "149.56.120.52:30120"));
         var vm = CreateViewModel(new FakeGameProcessLauncher(), CfxJson("gta5"), repository);
         await vm.InitializeAsync();
-        var item = ServerBrowserItem.FromServer(new Master.Server
+        var item = TestCatalog.BrowserItem(new Master.Server
         {
             EndPoint = "y4lg95",
             Data = new Master.ServerData
@@ -3453,7 +3453,7 @@ public partial class MainViewModelTests
         repository.Add(SavedServer.Create("Mine", "149.56.120.52:30120", cfxId: "y4lg95"));
         var vm = CreateViewModel(new FakeGameProcessLauncher(), CfxJson("gta5"), repository);
         await vm.InitializeAsync();
-        var item = ServerBrowserItem.FromServer(new Master.Server
+        var item = TestCatalog.BrowserItem(new Master.Server
         {
             EndPoint = "y4lg95",
             Data = new Master.ServerData
@@ -3482,7 +3482,7 @@ public partial class MainViewModelTests
             launcher, CfxJson("gta5"), settings: new ConfigurationRepository(storage));
         await vm.InitializeAsync();
         await vm.NavigateAsync(AppPage.Browse);
-        var item = ServerBrowserItem.FromServer(new Master.Server
+        var item = TestCatalog.BrowserItem(new Master.Server
         {
             EndPoint = "y4lg95",
             Data = new Master.ServerData { ConnectEndPoints = { "149.56.120.52:30120" } }
@@ -3507,7 +3507,7 @@ public partial class MainViewModelTests
         var launcher = new FakeGameProcessLauncher();
         var vm = CreateViewModel(launcher, CfxJson("gta5"));
         await vm.InitializeAsync();
-        var item = ServerBrowserItem.FromServer(new Master.Server
+        var item = TestCatalog.BrowserItem(new Master.Server
         {
             EndPoint = "y4lg95",
             Data = new Master.ServerData { ConnectEndPoints = { "149.56.120.52:30120" } }

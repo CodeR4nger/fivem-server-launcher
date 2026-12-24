@@ -376,7 +376,7 @@ public partial class MainViewModelTests
         vm.SelectedServer = vm.SavedServers[1];
 
         // When
-        vm.SaveBrowserServer(ServerBrowserItem.FromServer(new Master.Server
+        vm.SaveBrowserServer(TestCatalog.BrowserItem(new Master.Server
         {
             EndPoint = "ffffff",
             Data = new Master.ServerData { Vars = { ["sv_projectName"] = "Foxtrot" } }

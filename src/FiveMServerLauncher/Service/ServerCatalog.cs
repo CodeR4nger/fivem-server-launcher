@@ -25,47 +25,47 @@ public class ServerCatalog(
     private readonly IDnsResolver _dnsResolver = dnsResolver ?? new DnsResolver();
     private readonly long _maxPayloadBytes = maxPayloadBytes ?? DefaultMaxPayloadBytes;
 
-    private IReadOnlyList<Master.Server>? _cachedServers;
+    private IReadOnlyList<CatalogServer>? _cachedServers;
     private DateTimeOffset _cachedAt;
 
     private readonly object _snapshotGate = new();
-    private Task<IReadOnlyList<Master.Server>?>? _snapshotFetch;
+    private Task<IReadOnlyList<CatalogServer>?>? _snapshotFetch;
 
-    public async Task<Master.Server?> LookupByIpPortAsync(string ipPort)
+    public async Task<CatalogServer?> LookupByIpPortAsync(string ipPort)
     {
         var servers = await GetServersAsync();
 
         return servers.FirstOrDefault(
-            s => s.Data is not null && s.Data.ConnectEndPoints
+            s => s.ConnectEndPoints
                 .Where(e => !CatalogEndpoint.IsHidden(e))
                 .Contains(ipPort));
     }
 
-    public async Task<Master.Server?> LookupByEndPointAsync(string endPoint)
+    public async Task<CatalogServer?> LookupByEndPointAsync(string endPoint)
     {
         var servers = await GetServersAsync();
 
         return servers.FirstOrDefault(s => s.EndPoint == endPoint);
     }
 
-    public async Task<IReadOnlyList<Master.Server>> FindByEndpointHostAsync(string host)
+    public async Task<IReadOnlyList<CatalogServer>> FindByEndpointHostAsync(string host)
     {
         var servers = await GetServersAsync();
 
         return servers
-            .Where(s => s.Data is not null && s.Data.ConnectEndPoints
+            .Where(s => s.ConnectEndPoints
                 .Where(e => !CatalogEndpoint.IsHidden(e))
                 .Select(CatalogEndpoint.HostOf)
                 .Any(h => string.Equals(h, host, StringComparison.OrdinalIgnoreCase)))
             .ToList();
     }
 
-    public async Task<Master.Server?> LookupBareIpAsync(string ip)
+    public async Task<CatalogServer?> LookupBareIpAsync(string ip)
     {
         return await LookupByIpPortAsync($"{ip}:{ServerAddress.DefaultPort}");
     }
 
-    public async Task<Master.Server?> LookupBareDomainAsync(string domain)
+    public async Task<CatalogServer?> LookupBareDomainAsync(string domain)
     {
         var byHost = await FindByEndpointHostAsync(domain);
 
@@ -85,9 +85,9 @@ public class ServerCatalog(
         return ip is null ? null : await LookupByIpPortAsync($"{ip}:{ServerAddress.DefaultPort}");
     }
 
-    public Task<IReadOnlyList<Master.Server>?> GetSnapshotAsync(bool forceRefresh = false)
+    public Task<IReadOnlyList<CatalogServer>?> GetSnapshotAsync(bool forceRefresh = false)
     {
-        Task<IReadOnlyList<Master.Server>?> fetch;
+        Task<IReadOnlyList<CatalogServer>?> fetch;
 
         // The gate owns both cache fields and the in-flight task, so the cache write
         // is coherent with every read.
@@ -95,7 +95,7 @@ public class ServerCatalog(
         {
             if (!forceRefresh && IsCacheValid())
             {
-                return Task.FromResult<IReadOnlyList<Master.Server>?>(_cachedServers!);
+                return Task.FromResult<IReadOnlyList<CatalogServer>?>(_cachedServers!);
             }
 
             // Single-flight: concurrent callers (connect, enrichment loop, browser)
@@ -112,13 +112,13 @@ public class ServerCatalog(
         return forceRefresh ? ServeWarmCacheWhenOutageAsync(fetch) : fetch;
     }
 
-    private async Task<IReadOnlyList<Master.Server>?> ServeWarmCacheWhenOutageAsync(
-        Task<IReadOnlyList<Master.Server>?> fetch)
+    private async Task<IReadOnlyList<CatalogServer>?> ServeWarmCacheWhenOutageAsync(
+        Task<IReadOnlyList<CatalogServer>?> fetch)
     {
         return await fetch ?? _cachedServers;
     }
 
-    private async Task<IReadOnlyList<Master.Server>?> DownloadSnapshotAsync()
+    private async Task<IReadOnlyList<CatalogServer>?> DownloadSnapshotAsync()
     {
         try
         {
@@ -148,7 +148,7 @@ public class ServerCatalog(
         }
     }
 
-    private async Task<IReadOnlyList<Master.Server>> GetServersAsync()
+    private async Task<IReadOnlyList<CatalogServer>> GetServersAsync()
     {
         return await GetSnapshotAsync() ?? [];
     }
@@ -159,7 +159,7 @@ public class ServerCatalog(
                _timeProvider.GetUtcNow() - _cachedAt < _cacheTtl;
     }
 
-    private void CacheServers(IReadOnlyList<Master.Server> servers)
+    private void CacheServers(IReadOnlyList<CatalogServer> servers)
     {
         lock (_snapshotGate)
         {

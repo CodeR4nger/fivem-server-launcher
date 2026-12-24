@@ -1,3 +1,4 @@
+using FiveMServerLauncher.Tests.Service;
 using FiveMServerLauncher.Core.Enums;
 using FiveMServerLauncher.ViewModels;
 
@@ -27,7 +28,7 @@ public class ServerBrowserItemTests
         };
 
         // When
-        var item = ServerBrowserItem.FromServer(server);
+        var item = TestCatalog.BrowserItem(server);
 
         // Then
         Assert.Equal("Cool Server", item.Name);
@@ -53,7 +54,7 @@ public class ServerBrowserItemTests
         };
 
         // When
-        var item = ServerBrowserItem.FromServer(server);
+        var item = TestCatalog.BrowserItem(server);
 
         // Then
         Assert.Equal("Midnight Roleplay", item.Name);
@@ -74,7 +75,7 @@ public class ServerBrowserItemTests
         };
 
         // When
-        var item = ServerBrowserItem.FromServer(server);
+        var item = TestCatalog.BrowserItem(server);
 
         // Then
         Assert.Null(item.Game);
@@ -94,7 +95,7 @@ public class ServerBrowserItemTests
         };
 
         // When
-        var item = ServerBrowserItem.FromServer(server);
+        var item = TestCatalog.BrowserItem(server);
 
         // Then
         Assert.Equal("cfx.re/join/8y6354", item.Address);
@@ -114,7 +115,7 @@ public class ServerBrowserItemTests
         };
 
         // When
-        var item = ServerBrowserItem.FromServer(server);
+        var item = TestCatalog.BrowserItem(server);
 
         // Then
         Assert.Equal("cfx.re/join/r8q73g", item.Address);
@@ -131,7 +132,7 @@ public class ServerBrowserItemTests
         };
 
         // When
-        var item = ServerBrowserItem.FromServer(server);
+        var item = TestCatalog.BrowserItem(server);
 
         // Then
         Assert.Equal("cfx.re/join/r8q73g", item.Address);
@@ -141,7 +142,7 @@ public class ServerBrowserItemTests
     public void PlayersText_ShouldShowPlayersOverMaxPlayers()
     {
         // Given a server with 12 of 48 players
-        var item = ServerBrowserItem.FromServer(new Master.Server
+        var item = TestCatalog.BrowserItem(new Master.Server
         {
             EndPoint = "y4lg95",
             Data = new Master.ServerData { Clients = 12, SvMaxclients = 48 }
@@ -167,7 +168,7 @@ public class ServerBrowserItemTests
         }
 
         // When
-        var item = ServerBrowserItem.FromServer(new Master.Server { EndPoint = "y4lg95", Data = data });
+        var item = TestCatalog.BrowserItem(new Master.Server { EndPoint = "y4lg95", Data = data });
 
         // Then the filled tag shows the game's display name, and only when the game is known
         Assert.Equal(expected, item.GameTagLabel);

@@ -29,7 +29,7 @@ public class ServerCatalogTests
         // Then
         Assert.NotNull(result);
         Assert.Equal("y4lg95", result.EndPoint);
-        Assert.Equal("Test Server", result.Data.Hostname);
+        Assert.Equal("Test Server", result.DisplayName);
     }
 
     [Fact]

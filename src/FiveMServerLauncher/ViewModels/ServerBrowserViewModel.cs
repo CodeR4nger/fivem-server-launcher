@@ -447,7 +447,7 @@ public sealed class ServerBrowserViewModel : INotifyPropertyChanged
             var rows = await Task.Run(() =>
             {
                 var built = snapshot
-                    .Where(s => s.Data is not null)
+                    .Where(s => s.HasData)
                     .Select(ServerBrowserItem.FromServer)
                     .ToList();
                 ServerBrowserSorting.RankNames(built);

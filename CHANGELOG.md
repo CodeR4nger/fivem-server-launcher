@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+- **Lower memory use** — the launcher now keeps only the server details it uses instead of everything CFX publishes, cutting its idle memory by about 100 MB.
+
 ## [1.4.0] (2026-11-16)
 
 ### Added
