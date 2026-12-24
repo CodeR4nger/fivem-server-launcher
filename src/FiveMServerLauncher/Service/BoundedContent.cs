@@ -92,11 +92,12 @@ internal static class BoundedContent
 
     /// <summary>
     /// The sanctioned outage set for a bounded download: HTTP failures, mid-body
-    /// transport failures and timeouts. Anything else is a fault and propagates.
+    /// transport failures, a damaged compressed body and timeouts. Anything else is a fault
+    /// and propagates.
     /// </summary>
     public static bool IsOutage(Exception exception)
     {
-        return exception is HttpRequestException or IOException or OperationCanceledException;
+        return exception is HttpRequestException or IOException or InvalidDataException or OperationCanceledException;
     }
 
     private static async Task<byte[]?> ReadAsByteArrayAsync(Stream source, long maxBytes, CancellationToken cancellationToken)

@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using FiveMServerLauncher.Core;
@@ -14,6 +15,25 @@ public class ServerCatalog(
 {
     private static readonly string CatalogUrl = "https://frontend.cfx-services.net/api/servers/streamRedir/";
     private const long DefaultMaxPayloadBytes = 64 * 1024 * 1024;
+
+    // One retry: a download now and then stalls until the client timeout while the next one
+    // takes a second.
+    private const int DownloadAttempts = 2;
+
+    /// <summary>
+    /// The client a catalog downloads through: it asks for a compressed body (~6 MB instead
+    /// of ~20 MB), so the whole download fits the timeout on a ~3 Mbps connection.
+    /// </summary>
+    public static HttpClient CreateHttpClient()
+    {
+        return new HttpClient(new HttpClientHandler
+        {
+            AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Brotli
+        })
+        {
+            Timeout = TimeSpan.FromSeconds(15)
+        };
+    }
 
     // A product token may not contain a space, so "CFX Launcher" travels as "CFXLauncher".
     private static readonly ProductInfoHeaderValue UserAgent =
@@ -120,32 +140,41 @@ public class ServerCatalog(
 
     private async Task<IReadOnlyList<CatalogServer>?> DownloadSnapshotAsync()
     {
-        try
+        for (var attempt = 1; attempt <= DownloadAttempts; attempt++)
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, CatalogUrl);
-            request.Headers.UserAgent.Add(UserAgent);
-
-            // Frames decode as the body arrives (the payload is never held whole), on the
-            // thread pool so ~33k protobuf parses never run on the calling dispatcher.
-            var servers = await BoundedContent.ReadStreamAsync(
-                _httpClient,
-                request,
-                _maxPayloadBytes,
-                (body, token) => Task.Run(() => ServerCatalogDecoder.DecodeAsync(body, _maxPayloadBytes, token), token));
-
-            if (servers is null)
+            try
             {
-                return null;
+                // Null is the server's own answer (an error status, a body over the cap):
+                // asking again would not change it.
+                if (await RequestSnapshotAsync() is not { } servers)
+                {
+                    return null;
+                }
+
+                CacheServers(servers);
+
+                return servers;
             }
-
-            CacheServers(servers);
-
-            return servers;
+            catch (Exception exception) when (BoundedContent.IsOutage(exception))
+            {
+            }
         }
-        catch (Exception exception) when (BoundedContent.IsOutage(exception))
-        {
-            return null;
-        }
+
+        return null;
+    }
+
+    private async Task<IReadOnlyList<CatalogServer>?> RequestSnapshotAsync()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, CatalogUrl);
+        request.Headers.UserAgent.Add(UserAgent);
+
+        // Frames decode as the body arrives (the payload is never held whole), on the
+        // thread pool so ~33k protobuf parses never run on the calling dispatcher.
+        return await BoundedContent.ReadStreamAsync(
+            _httpClient,
+            request,
+            _maxPayloadBytes,
+            (body, token) => Task.Run(() => ServerCatalogDecoder.DecodeAsync(body, _maxPayloadBytes, token), token));
     }
 
     private async Task<IReadOnlyList<CatalogServer>> GetServersAsync()

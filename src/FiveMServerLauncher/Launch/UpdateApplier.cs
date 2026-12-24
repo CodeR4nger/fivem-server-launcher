@@ -16,8 +16,16 @@ public sealed class UpdateApplier(
     Func<string?> executablePathProvider,
     IProcessStarter processStarter,
     IDisposable singleInstanceGuard,
-    Action exitApplication) : IUpdateApplier
+    Action exitApplication,
+    TimeSpan? stallTimeout = null) : IUpdateApplier
 {
+    // HttpClient.Timeout stops at the response headers, so the body needs its own bound. It
+    // limits the silence between two reads, not the whole download: a slow connection may
+    // take as long as it needs, a dead one may not.
+    private static readonly TimeSpan DefaultStallTimeout = TimeSpan.FromMinutes(1);
+
+    private readonly TimeSpan _stallTimeout = stallTimeout ?? DefaultStallTimeout;
+
     public async Task<bool> ApplyAsync(LauncherUpdate update)
     {
         var executablePath = executablePathProvider();
@@ -48,11 +56,7 @@ public sealed class UpdateApplier(
 
             // The asset downloads straight into the staged file (streamed, never fully in
             // memory).
-            using (var content = await httpClient.GetStreamAsync(update.DownloadUrl))
-            using (var staged = File.Create(stagedPath))
-            {
-                await content.CopyToAsync(staged);
-            }
+            await DownloadAsync(update.DownloadUrl, stagedPath);
 
             if (!await IsStagedAssetIntactAsync(stagedPath, update))
             {
@@ -85,6 +89,27 @@ public sealed class UpdateApplier(
         exitApplication();
 
         return true;
+    }
+
+    private async Task DownloadAsync(string downloadUrl, string stagedPath)
+    {
+        using var content = await httpClient.GetStreamAsync(downloadUrl);
+        using var staged = File.Create(stagedPath);
+        using var stall = new CancellationTokenSource();
+        var buffer = new byte[81920];
+
+        while (true)
+        {
+            stall.CancelAfter(_stallTimeout);
+            var read = await content.ReadAsync(buffer, stall.Token);
+
+            if (read == 0)
+            {
+                return;
+            }
+
+            await staged.WriteAsync(buffer.AsMemory(0, read));
+        }
     }
 
     // Best-effort housekeeping before this update stages anything of its own: backups from

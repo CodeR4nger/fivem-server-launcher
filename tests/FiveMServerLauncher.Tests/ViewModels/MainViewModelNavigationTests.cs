@@ -127,7 +127,7 @@ public partial class MainViewModelTests
     public async Task NavigateAsync_ToBrowseAfterAFailedLoad_ShouldTryAgain()
     {
         // Given — the first visit hit an outage
-        var handler = new FailOnceHandler(BrowserCatalog());
+        var handler = new FailedFirstLoadHandler(BrowserCatalog());
         var vm = CreateViewModel(new FakeGameProcessLauncher(), CfxJson("gta5"), browser: Browser(handler));
         await vm.NavigateAsync(AppPage.Browse);
         Assert.True(vm.Browser.LoadFailed);
@@ -183,16 +183,17 @@ public partial class MainViewModelTests
         new InMemoryServerRepository(),
         TestLocalizer.English());
 
-    private sealed class FailOnceHandler(byte[] content) : HttpMessageHandler
+    // The outage outlasts the catalog's own retry, so the whole first load fails.
+    private sealed class FailedFirstLoadHandler(byte[] content) : HttpMessageHandler
     {
-        private bool _failed;
+        private int _failuresLeft = 2;
 
         protected override Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            if (!_failed)
+            if (_failuresLeft > 0)
             {
-                _failed = true;
+                _failuresLeft--;
                 throw new HttpRequestException("Simulated outage");
             }
 

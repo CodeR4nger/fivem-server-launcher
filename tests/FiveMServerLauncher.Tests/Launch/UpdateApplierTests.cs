@@ -373,4 +373,41 @@ public class UpdateApplierTests
         Assert.True(applied);
         Assert.Equal(asset, File.ReadAllBytes(directory.ExePath));
     }
+
+    [Fact]
+    public async Task ApplyAsync_WhenTheDownloadStalls_ShouldGiveUpAndLeaveTheExeUntouched()
+    {
+        // Given — a body that sends one byte and then nothing, forever
+        using var directory = new TempLauncherDirectory();
+        var order = new List<string>();
+        var applier = new UpdateApplier(
+            new HttpClient(new StalledBodyHandler()),
+            () => directory.ExePath,
+            new RecordingProcessStarter(order),
+            new RecordingGuard(order),
+            () => order.Add("exit"),
+            stallTimeout: TimeSpan.FromMilliseconds(200));
+
+        // When
+        var applied = await applier.ApplyAsync(Update(10)).WaitAsync(TimeSpan.FromSeconds(30));
+
+        // Then
+        Assert.False(applied);
+        Assert.Empty(order);
+        Assert.Equal("old-launcher", File.ReadAllText(directory.ExePath));
+        Assert.Single(Directory.GetFiles(directory.DirectoryPath));
+    }
+
+    private sealed class StalledBodyHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StreamContent(new StalledStream(1))
+            });
+        }
+    }
 }

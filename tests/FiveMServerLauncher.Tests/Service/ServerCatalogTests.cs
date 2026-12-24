@@ -247,7 +247,7 @@ public class ServerCatalogTests
 
         // Then
         Assert.Null(result);
-        Assert.True(Assert.Single(handler.Contents).IsDisposed);
+        Assert.All(handler.Contents, content => Assert.True(content.IsDisposed));
     }
 
     [Fact]

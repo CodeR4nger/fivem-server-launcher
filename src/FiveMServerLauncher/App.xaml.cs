@@ -64,7 +64,7 @@ public partial class App : Application
         {
             Timeout = TimeSpan.FromSeconds(15)
         };
-        var catalog = new ServerCatalog(httpClient);
+        var catalog = new ServerCatalog(ServerCatalog.CreateHttpClient());
         var resolver = new ServerResolver(
             new CfxService(httpClient),
             catalog,

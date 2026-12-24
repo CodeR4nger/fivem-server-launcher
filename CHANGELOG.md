@@ -4,6 +4,14 @@
 
 ### Changed
 - **Lower memory use** — the launcher now keeps only the server details it uses instead of everything CFX publishes, cutting its idle memory by about 100 MB.
+- **Smaller server list download** — about 6 MB instead of 20 MB, so Browse and the online status also work on slower connections.
+
+### Fixed
+- **Server list failing to load at random** — a stalled download is now tried once more instead of leaving Browse empty and saved servers without status.
+- **Stuck updates** — an update whose download stops now fails after a minute instead of showing "updating" forever.
+- **Two games at once** — Connect in Browse is disabled while another connect is running.
+- **Saving a server** — the dialog closes as soon as the server is saved. It no longer closes another dialog you opened meanwhile, and pressing Save twice no longer shows "Server already saved".
+- **Refresh stopping halfway** — reordering, adding or deleting a server during a refresh no longer leaves the other servers out of date.
 
 ## [1.4.0] (2026-11-16)
 

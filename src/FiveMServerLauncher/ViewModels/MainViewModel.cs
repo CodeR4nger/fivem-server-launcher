@@ -126,7 +126,7 @@ public class MainViewModel : INotifyPropertyChanged
         ConfirmCommand = new RelayCommand(ConfirmPendingAction);
         CancelConfirmCommand = new RelayCommand(CloseConfirm);
         RefreshServersCommand = new AsyncRelayCommand(RefreshServersAsync, () => !IsRefreshingServers, OnCommandFailed);
-        ConnectBrowserServerCommand = new AsyncRelayCommand(p => ConnectFromBrowserAsync((ServerBrowserItem)p!), onError: OnCommandFailed);
+        ConnectBrowserServerCommand = new AsyncRelayCommand(p => ConnectFromBrowserAsync((ServerBrowserItem)p!), () => !IsBusy, onError: OnCommandFailed);
         SaveBrowserServerCommand = new RelayCommand(p =>
         {
             if (p is ServerBrowserItem item)
@@ -302,7 +302,7 @@ public class MainViewModel : INotifyPropertyChanged
 
     public async Task HandleForwardedConnectAsync(string? address)
     {
-        if (string.IsNullOrWhiteSpace(address) || IsBusy)
+        if (string.IsNullOrWhiteSpace(address))
         {
             return;
         }
@@ -311,9 +311,15 @@ public class MainViewModel : INotifyPropertyChanged
     }
 
     // A connect started away from the Servers page (browser row, web link, shortcut, tray)
-    // shows that page first: its status line is where the outcome is reported.
+    // shows that page first: its status line is where the outcome is reported. While
+    // another connect (or client launch) runs it is ignored, never queued.
     private async Task ConnectOnServersPageAsync(string address)
     {
+        if (IsBusy)
+        {
+            return;
+        }
+
         CurrentPage = AppPage.Servers;
         ServerAddress = address;
         await ConnectAsync();
@@ -1078,6 +1084,12 @@ public class MainViewModel : INotifyPropertyChanged
 
     private async Task SaveServerDialogAsync()
     {
+        // A second press on an already saved (closed) dialog.
+        if (!IsServerDialogOpen)
+        {
+            return;
+        }
+
         var addressUnchanged = EditingServer is not null
             && string.Equals(EditingServer.Address, DialogServerAddress.Trim(), StringComparison.OrdinalIgnoreCase);
 
@@ -1187,6 +1199,11 @@ public class MainViewModel : INotifyPropertyChanged
             }
         }
 
+        // Saved: the dialog closes now. The refresh below can take seconds, and by its end
+        // the user may be typing into another dialog.
+        StatusText = _localizer.Get("StatusServerSaved");
+        CloseServerDialog();
+
         await WaitForPendingCapturesAsync();
 
         try
@@ -1197,9 +1214,6 @@ public class MainViewModel : INotifyPropertyChanged
         {
             // Refresh failure must not fail the save itself.
         }
-
-        StatusText = _localizer.Get("StatusServerSaved");
-        CloseServerDialog();
     }
 
     private void TryCaptureCfxId(SavedServerItem item)
@@ -1264,7 +1278,8 @@ public class MainViewModel : INotifyPropertyChanged
             return;
         }
 
-        foreach (var item in SavedServers)
+        // A copy: the icon awaits below let the user add, delete or reorder rows meanwhile.
+        foreach (var item in SavedServers.ToArray())
         {
             cancellationToken.ThrowIfCancellationRequested();
 
