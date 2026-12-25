@@ -1,0 +1,69 @@
+# 01: Check on a real install what is safe to clear
+
+**Type:** research (manual, in-game; no app code)
+
+**What to do:** Confirm the spec's "To verify" list on a real FiveM Legacy install before anything
+is built on it. Nothing is deleted: folders are RENAMED (instant, no copy of a 33 GB cache) and
+small files are copied, so every step can be undone.
+
+**Blocked by:** none.
+
+**Status:** claimed (paused after check C)
+
+## Steps
+
+Close FiveM before each change. After each one: start FiveM, join a usual server, note the result,
+close FiveM, then undo (delete what FiveM recreated, rename the original back) unless noted.
+
+Before starting, copy `%appdata%\CitizenFX` to a safe place and note the size of
+`data\game-storage`.
+
+| Check | Change | Must be true |
+| --- | --- | --- |
+| A. Server cache | rename `server-cache` and `server-cache-priv` | joins; the files download again |
+| B. FiveM cache | rename `data\cache` | starts; the folder comes back by itself |
+| C. Browser cache | rename only the cache folders listed in the spec inside `nui-storage` | in-game pages work and logins remain |
+| D. Browser data | rename the whole `nui-storage` | starts; note which logins and settings were lost |
+| E. Logs, crashes | rename `logs` and `crashes` | starts; the folders come back |
+| F. Keybinds | delete the `rbind` lines of `fivem.cfg` | default keys work, both FiveM's and a server's |
+| G. Keybinds, if F leaves no keys | also delete the `unbindall` line | default keys work |
+| H. FiveM settings | restore `fivem.cfg`, delete its `seta` lines | starts with default options; keys unchanged |
+| I. Graphics | rename `gta5_settings.xml` | starts; the file comes back |
+| J. KVP | rename `kvs` | starts and joins; note what was reset |
+| K. Everything | all of the above at once | starts and joins; `game-storage` kept its size |
+
+Also record, with FiveM open and then with a second client open: the names of its processes, and
+whether the second client writes its own settings or keybinds file.
+
+- [ ] Checks A to K have a recorded result
+- [x] Process names recorded for one and two clients
+- [ ] The install is back to its original state
+- [ ] The spec is updated: verified options marked, failed ones changed or dropped
+
+**Spec:** `.scratch/fivem-cleanup/spec.md`
+
+## Comments
+
+Run on a real FiveM Legacy install, 2026-12-24. Backup and parked folders: `D:\FiveM-safety-check`.
+
+**Process names.** Every process name starts with `FiveM`; match the prefix, because the rest
+varies with the game build.
+
+- One client: `FiveM`, `FiveM_b3889_GTAProcess`, `FiveM_ChromeBrowser`, `FiveM_DumpServer`,
+  `FiveM_ROSLauncher`, `FiveM_ROSService`.
+- Second client adds: another `FiveM`, `FiveM_cl2_b3889_GTAProcess`, `FiveM_cl2_ChromeBrowser`,
+  `FiveM_cl2_ROSLauncher`, `FiveM_cl2_ROSService`.
+
+**Second client's files.** It has no settings or keybinds file of its own. The shared
+`fivem.cfg` was written while both clients were open, so options 7 and 8 affect both; which
+client wrote it was not established.
+
+| Check | Result |
+| --- | --- |
+| A. Server cache | PASS. Started, downloaded again and joined; both folders came back; `game-storage` unchanged (15,565.4 MB, 112 files) |
+| B. FiveM cache | PASS. Slower start; joined; `data\cache` came back by itself. The join downloaded 7 of the server's 14 cached files (22 MB): exactly the ones the original cache did not hold (they were first seen in check A, while `data\cache` was in place). The other 7 were reused and the 33 GB cache was kept, so clearing `data\cache` does not clear the server cache |
+| C. Browser cache | PASS. Pages worked; logins and saved page settings remained. `nui-storage` went from 1.4 GB to 93 MB; FiveM recreated only the folders it needed. Browser data is kept per server (`context-server_<id>`), so clearing one server's page data is possible later; small `DawnGraphiteCache` / `DawnWebGPUCache` folders (~0.5 MB each) were left in place |
+
+**Paused 2026-12-24 after check C.** The install is back to its original state. Resume at check D
+(whole `nui-storage` aside), then E to K. A, B and C cover the server cache, FiveM cache and browser
+cache options; logs and crash reports still need check E.

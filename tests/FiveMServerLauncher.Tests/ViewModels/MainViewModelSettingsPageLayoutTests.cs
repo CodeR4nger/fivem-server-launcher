@@ -1,7 +1,10 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using FiveMServerLauncher.Core.Enums;
+using FiveMServerLauncher.Domain;
 using FiveMServerLauncher.Localization;
+using FiveMServerLauncher.Service;
 using FiveMServerLauncher.Tests.Launch;
 using FiveMServerLauncher.Tests.Service;
 using FiveMServerLauncher.ViewModels;
@@ -24,6 +27,18 @@ public partial class MainViewModelTests
     [
         "DevClientSegments", "DevGameBuildPicker", "DevPureModePicker", "DevLaunchButton", "DevLaunchSecondButton"
     ];
+
+    private static readonly string[] FiveMDataTabControls =
+    [
+        "FiveMDataRows", "FiveMDataClearButton", "FiveMDataSelectAllButton", "FiveMDataResult"
+    ];
+
+    private static readonly Dictionary<SettingsTab, (string Panel, string[] Controls)> SettingsTabPanels = new()
+    {
+        [SettingsTab.General] = ("GeneralTab", GeneralTabControls),
+        [SettingsTab.DevMode] = ("DevModeTab", DevModeTabControls),
+        [SettingsTab.FiveMData] = ("FiveMDataTab", FiveMDataTabControls)
+    };
 
     public static TheoryData<string, SettingsTab> ShippedLanguagesTimesSettingsTabs()
     {
@@ -48,19 +63,29 @@ public partial class MainViewModelTests
         // installed (the widest segmented control) and the longest About line showing
         var problems = RunOnSta(() =>
         {
-            var (window, vm) = ShowSettings(languageTag, new FakeReleaseFeed { ThrowOnCheckCount = 2 });
+            var cleaner = new FakeFiveMDataCleaner
+            {
+                Result = new CleanResult(false, 0, Enum.GetValues<FiveMDataOption>())
+            };
+            var (window, vm) = ShowSettings(
+                languageTag, new FakeReleaseFeed { ThrowOnCheckCount = 2 }, dataCleaner: cleaner);
 
             try
             {
                 vm.CheckForUpdatesAsync().GetAwaiter().GetResult();
 
-                // When the tab is shown
+                // When the tab is shown (FiveM data: after a clean that left everything, the
+                // longest outcome, with everything selected again)
                 vm.SettingsTab = tab;
+                vm.FiveMData.ToggleSelectAllCommand.Execute(null);
+                vm.FiveMData.ClearAsync().GetAwaiter().GetResult();
+                vm.FiveMData.ToggleSelectAllCommand.Execute(null);
                 window.UpdateLayout();
 
                 var page = SettingsPage(window);
-                var shown = (FrameworkElement)page.FindName(tab == SettingsTab.General ? "GeneralTab" : "DevModeTab");
-                var hidden = (FrameworkElement)page.FindName(tab == SettingsTab.General ? "DevModeTab" : "GeneralTab");
+                var shown = (FrameworkElement)page.FindName(SettingsTabPanels[tab].Panel);
+                var hidden = SettingsTabPanels.Where(other => other.Key != tab)
+                    .Select(other => (FrameworkElement)page.FindName(other.Value.Panel));
                 var scroller = (ScrollViewer)page.FindName("SettingsScroller");
                 var problems = RegionProblems(window, "settings header", (FrameworkElement)page.FindName("SettingsHeader"))
                     .Concat(RegionProblems(window, $"{tab} tab", shown)
@@ -68,9 +93,9 @@ public partial class MainViewModelTests
                         .Where(problem => !problem.Contains("reaches outside the window")))
                     .ToList();
 
-                if (hidden.IsVisible)
+                if (hidden.Any(panel => panel.IsVisible))
                 {
-                    problems.Add("the other tab is shown too");
+                    problems.Add("another tab is shown too");
                 }
 
                 if (shown.ActualWidth > scroller.ViewportWidth + 0.5)
@@ -78,7 +103,7 @@ public partial class MainViewModelTests
                     problems.Add($"the tab is {shown.ActualWidth:0} wide in a {scroller.ViewportWidth:0} viewport");
                 }
 
-                foreach (var name in tab == SettingsTab.General ? GeneralTabControls : DevModeTabControls)
+                foreach (var name in SettingsTabPanels[tab].Controls)
                 {
                     if (page.FindName(name) is not FrameworkElement { IsVisible: true })
                     {
@@ -243,16 +268,83 @@ public partial class MainViewModelTests
         Assert.Equal(GameClient.RedM, client);
     }
 
+    [Fact]
+    public void FiveMDataTab_ShouldListEachOptionAsANamedCheckBoxWithLinesBetweenThem()
+    {
+        // Given the FiveM data tab
+        var (names, separators, selected) = RunOnSta(() =>
+        {
+            var (window, vm) = ShowSettings("en", dataCleaner: new FakeFiveMDataCleaner());
+
+            try
+            {
+                vm.SettingsTab = SettingsTab.FiveMData;
+                window.UpdateLayout();
+                var rows = (ItemsControl)SettingsPage(window).FindName("FiveMDataRows");
+                var boxes = Descendants<CheckBox>(rows).ToList();
+
+                // When the first box is ticked
+                boxes[0].IsChecked = true;
+
+                return (
+                    boxes.Select(AutomationProperties.GetName).ToList(),
+                    Descendants<Border>(rows).Where(border => border.Name == "Separator").Select(border => border.IsVisible).ToList(),
+                    vm.FiveMData.Rows.Select(row => row.IsSelected).ToList());
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+        // Then
+        Assert.Equal(["Server cache", "FiveM cache", "In-game browser cache"], names);
+        Assert.Equal([false, true, true], separators);
+        Assert.Equal([true, false, false], selected);
+    }
+
+    [Fact]
+    public void FiveMDataTab_WhenFiveMIsNotFound_ShouldShowOnlyTheNote()
+    {
+        // Given / When
+        var (note, options) = RunOnSta(() =>
+        {
+            var (window, vm) = ShowSettings("en", dataCleaner: new FakeFiveMDataCleaner { Sizes = null });
+
+            try
+            {
+                vm.SettingsTab = SettingsTab.FiveMData;
+                window.UpdateLayout();
+                var page = SettingsPage(window);
+                return (
+                    ((FrameworkElement)page.FindName("FiveMDataNotFound")).IsVisible,
+                    ((FrameworkElement)page.FindName("FiveMDataOptions")).IsVisible);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+        // Then
+        Assert.True(note);
+        Assert.False(options);
+    }
+
     private static SettingsPage SettingsPage(MainWindow window) =>
         (SettingsPage)((MainView)window.FindName("ShellContent")).FindName("SettingsPage");
 
     private static (MainWindow Window, MainViewModel ViewModel) ShowSettings(
         string languageTag,
         FakeReleaseFeed? releaseFeed = null,
-        FakeClientInstallLocator? installLocator = null)
+        FakeClientInstallLocator? installLocator = null,
+        FakeFiveMDataCleaner? dataCleaner = null)
     {
         var (window, vm) = ShowShell(
-            languageTag, installLocator: installLocator ?? AllClientsInstalled(), releaseFeed: releaseFeed);
+            languageTag,
+            installLocator: installLocator ?? AllClientsInstalled(),
+            releaseFeed: releaseFeed,
+            dataCleaner: dataCleaner);
         vm.NavigateAsync(AppPage.Settings).GetAwaiter().GetResult();
         window.UpdateLayout();
         return (window, vm);

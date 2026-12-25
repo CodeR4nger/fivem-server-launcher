@@ -4,5 +4,6 @@ namespace FiveMServerLauncher.ViewModels;
 public enum SettingsTab
 {
     General,
-    DevMode
+    DevMode,
+    FiveMData
 }

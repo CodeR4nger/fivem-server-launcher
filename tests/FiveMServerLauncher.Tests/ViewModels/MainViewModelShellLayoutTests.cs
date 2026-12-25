@@ -161,7 +161,8 @@ public partial class MainViewModelTests
         string languageTag,
         Tests.Configuration.InMemoryServerRepository? repository = null,
         FakeClientInstallLocator? installLocator = null,
-        FakeReleaseFeed? releaseFeed = null)
+        FakeReleaseFeed? releaseFeed = null,
+        FakeFiveMDataCleaner? dataCleaner = null)
     {
         var localizer = Localizer.FromEmbeddedResources();
         LocalizationSource.Instance.Attach(localizer);
@@ -172,7 +173,8 @@ public partial class MainViewModelTests
             localizer: localizer,
             repository: repository,
             releaseFeed: releaseFeed ?? new FakeReleaseFeed { Update = NewerUpdate() },
-            updateApplier: new FakeUpdateApplier());
+            updateApplier: new FakeUpdateApplier(),
+            dataCleaner: dataCleaner);
         vm.InitializeAsync().GetAwaiter().GetResult();
 
         // After the view model: it applies the saved language (none = system) on
@@ -286,15 +288,24 @@ public partial class MainViewModelTests
         }
     }
 
-    private static double NaturalWidth(TextBlock text) => new FormattedText(
-            text.Text,
-            System.Globalization.CultureInfo.CurrentUICulture,
-            text.FlowDirection,
-            new Typeface(text.FontFamily, text.FontStyle, text.FontWeight, text.FontStretch),
-            text.FontSize,
-            Brushes.Black,
-            VisualTreeHelper.GetDpi(text).PixelsPerDip)
-        .WidthIncludingTrailingWhitespace;
+    // Measured by a TextBlock with unlimited room: FormattedText lays out mixed scripts (Korean
+    // with digits) up to a pixel wider than the TextBlock really draws them.
+    private static double NaturalWidth(TextBlock text)
+    {
+        var free = new TextBlock
+        {
+            Text = text.Text,
+            Language = text.Language,
+            FlowDirection = text.FlowDirection,
+            FontFamily = text.FontFamily,
+            FontStyle = text.FontStyle,
+            FontWeight = text.FontWeight,
+            FontStretch = text.FontStretch,
+            FontSize = text.FontSize
+        };
+        free.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        return free.DesiredSize.Width;
+    }
 
     private static string Describe(FrameworkElement element) => element switch
     {

@@ -1,7 +1,7 @@
-<!-- The Settings page (ui-redesign ticket 09): a "Settings" title with the General / Dev mode
-     tabs on the right, then one scrolling area holding the shown tab. General groups the
+<!-- The Settings page (ui-redesign ticket 09): a "Settings" title with the General / Dev mode /
+     FiveM data tabs on the right, then one scrolling area holding the shown tab. General groups the
      launcher settings (Launch, Integration, Display, About) as SettingsRowStyle rows; Dev mode
-     holds the client overrides and the two launch buttons. Every control binds straight to
+     holds the client overrides and the two launch buttons; FiveM data lists what can be cleared. Every control binds straight to
      MainViewModel (DataContext inherited); the tabs, the segments and the switches are plain
      ListBoxes and ToggleButtons, so arrow keys move within a segmented control, Space toggles
      a switch and Tab walks the page in order. -->
@@ -95,6 +95,8 @@
                                  Tag="{x:Static viewModels:SettingsTab.General}"/>
                     <ListBoxItem Content="{loc:Loc SettingsTabDevMode}"
                                  Tag="{x:Static viewModels:SettingsTab.DevMode}"/>
+                    <ListBoxItem Content="{loc:Loc SettingsTabFiveMData}"
+                                 Tag="{x:Static viewModels:SettingsTab.FiveMData}"/>
                 </ListBox>
             </Grid>
         </Grid>
@@ -344,6 +346,102 @@
                                 Padding="22,0"
                                 Margin="0,0,10,10"/>
                     </WrapPanel>
+                </StackPanel>
+
+                <!-- ========================== FIVEM DATA ========================== -->
+                <StackPanel x:Name="FiveMDataTab"
+                            Style="{StaticResource PageSurfaceStyle}"
+                            views:Motion.Shown="{Binding IsFiveMDataSettingsTab}">
+
+                    <TextBlock Text="{loc:Loc FiveMDataIntro}"
+                               Style="{StaticResource BodyTextStyle}"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               TextWrapping="Wrap"
+                               Margin="4,0,4,18"/>
+
+                    <TextBlock x:Name="FiveMDataNotFound"
+                               Text="{loc:Loc FiveMDataNotFound}"
+                               Style="{StaticResource BodyTextStyle}"
+                               TextWrapping="Wrap"
+                               Margin="4,0,4,18"
+                               Visibility="{Binding FiveMData.IsNotFound, Converter={StaticResource BoolToVisibility}}"/>
+
+                    <StackPanel x:Name="FiveMDataOptions"
+                                Visibility="{Binding FiveMData.IsNotFound, Converter={StaticResource InverseBoolToVisibility}}">
+
+                        <StackPanel Style="{StaticResource SectionStyle}">
+                            <TextBlock Text="{loc:Loc FiveMDataSectionFreeSpace}" Style="{StaticResource PageSectionHeaderStyle}"/>
+                            <Border Style="{StaticResource PageGroupStyle}">
+                                <ItemsControl x:Name="FiveMDataRows"
+                                              ItemsSource="{Binding FiveMData.Rows}"
+                                              Focusable="False"
+                                              AlternationCount="{x:Static sys:Int32.MaxValue}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel>
+                                                <Border x:Name="Separator" Style="{StaticResource RowSeparatorStyle}"/>
+                                                <!-- The whole row is the check box, so a click anywhere on it toggles -->
+                                                <CheckBox IsChecked="{Binding IsSelected}"
+                                                          IsEnabled="{Binding CanSelect}"
+                                                          Margin="0,14"
+                                                          AutomationProperties.Name="{Binding Name}"
+                                                          AutomationProperties.HelpText="{Binding Description}">
+                                                    <Grid Margin="8,0,0,0">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel Margin="0,0,16,0">
+                                                            <TextBlock Text="{Binding Name}"
+                                                                       Style="{StaticResource RowTitleStyle}"
+                                                                       TextWrapping="Wrap"/>
+                                                            <TextBlock Text="{Binding Description}"
+                                                                       Style="{StaticResource CaptionTextStyle}"
+                                                                       TextWrapping="Wrap"
+                                                                       Margin="0,2,0,0"/>
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Column="1"
+                                                                   Text="{Binding SizeText}"
+                                                                   Style="{StaticResource BodyTextStyle}"
+                                                                   VerticalAlignment="Center"/>
+                                                    </Grid>
+                                                </CheckBox>
+                                            </StackPanel>
+                                            <DataTemplate.Triggers>
+                                                <Trigger Property="ItemsControl.AlternationIndex" Value="0">
+                                                    <Setter TargetName="Separator" Property="Visibility" Value="Collapsed"/>
+                                                </Trigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+                        </StackPanel>
+
+                        <WrapPanel>
+                            <Button x:Name="FiveMDataClearButton"
+                                    Content="{Binding FiveMData.ClearText}"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    Command="{Binding ClearFiveMDataCommand}"
+                                    MinHeight="46"
+                                    Padding="24,0"
+                                    Margin="0,0,10,10"/>
+                            <Button x:Name="FiveMDataSelectAllButton"
+                                    Content="{Binding FiveMData.SelectAllText}"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Command="{Binding FiveMData.ToggleSelectAllCommand}"
+                                    MinHeight="46"
+                                    Padding="22,0"
+                                    Margin="0,0,10,10"/>
+                        </WrapPanel>
+
+                        <TextBlock x:Name="FiveMDataResult"
+                                   Text="{Binding FiveMData.ResultText}"
+                                   Style="{StaticResource BodyTextStyle}"
+                                   TextWrapping="Wrap"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   Margin="4,4,4,0"/>
+                    </StackPanel>
                 </StackPanel>
             </Grid>
         </ScrollViewer>

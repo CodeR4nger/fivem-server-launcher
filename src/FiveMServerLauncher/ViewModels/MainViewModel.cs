@@ -70,7 +70,8 @@ public class MainViewModel : INotifyPropertyChanged
         ShortcutDependencies? shortcuts = null,
         LauncherSchemeRegistrar? webLinks = null,
         ISystemAnimationSetting? systemAnimations = null,
-        IClipboardService? clipboard = null)
+        IClipboardService? clipboard = null,
+        IFiveMDataCleaner? dataCleaner = null)
     {
         _resolver = resolver;
         _launcher = launcher;
@@ -82,6 +83,7 @@ public class MainViewModel : INotifyPropertyChanged
         _cfxStatus = cfxStatus;
         _localizer = localizer;
         Browser = browserViewModel;
+        FiveMData = new FiveMDataViewModel(localizer, dataCleaner);
         _refreshCooldown = refreshCooldown ?? DefaultRefreshCooldown;
         _cancellationToken = cancellationToken ?? CancellationToken.None;
         _releaseFeed = releaseFeed;
@@ -137,6 +139,7 @@ public class MainViewModel : INotifyPropertyChanged
         DevLaunchCommand = new AsyncRelayCommand((object? secondClient) => DevLaunchAsync(secondClient is true), () => !IsBusy, OnCommandFailed);
         UpdateCommand = new AsyncRelayCommand(ApplyUpdateAsync, CanApplyUpdate, OnCommandFailed);
         CheckForUpdatesCommand = new AsyncRelayCommand(CheckForUpdatesAsync, CanCheckForUpdates, OnCommandFailed);
+        ClearFiveMDataCommand = new RelayCommand(ClearFiveMData, () => !IsBusy && FiveMData.HasSelection);
         DismissUpdateCommand = new RelayCommand(DismissUpdate, CanDismissUpdate);
 
         SavedServers = new ObservableCollection<SavedServerItem>(
@@ -224,6 +227,10 @@ public class MainViewModel : INotifyPropertyChanged
 
     public ServerBrowserViewModel Browser { get; }
 
+    public FiveMDataViewModel FiveMData { get; }
+
+    public ICommand ClearFiveMDataCommand { get; }
+
     public ICommand ConnectBrowserServerCommand { get; }
 
     public ICommand SaveBrowserServerCommand { get; }
@@ -246,6 +253,8 @@ public class MainViewModel : INotifyPropertyChanged
             {
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsGeneralSettingsTab)));
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsDevModeSettingsTab)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsFiveMDataSettingsTab)));
+                OpenFiveMDataWhenShown();
             }
         }
     }
@@ -253,6 +262,29 @@ public class MainViewModel : INotifyPropertyChanged
     public bool IsGeneralSettingsTab => SettingsTab == SettingsTab.General;
 
     public bool IsDevModeSettingsTab => SettingsTab == SettingsTab.DevMode;
+
+    public bool IsFiveMDataSettingsTab => SettingsTab == SettingsTab.FiveMData;
+
+    // Measuring reads tens of thousands of files, so only while the tab is really on screen.
+    private void OpenFiveMDataWhenShown()
+    {
+        if (IsSettingsPage && IsFiveMDataSettingsTab)
+        {
+            _ = FiveMData.OpenAsync();
+        }
+    }
+
+    private void ClearFiveMData()
+    {
+        RequestConfirmation(FiveMData.ConfirmationText, () =>
+        {
+            // A tray or web link connect may have started behind the question.
+            if (!IsBusy)
+            {
+                _ = RunBusyFlowAsync(FiveMData.ClearAsync);
+            }
+        });
+    }
 
     private AppPage _currentPage = AppPage.Servers;
 
@@ -271,6 +303,7 @@ public class MainViewModel : INotifyPropertyChanged
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsServersPage)));
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsBrowsePage)));
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSettingsPage)));
+                OpenFiveMDataWhenShown();
             }
         }
     }

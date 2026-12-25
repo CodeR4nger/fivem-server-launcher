@@ -190,19 +190,7 @@ public sealed class ServerBrowserViewModel : INotifyPropertyChanged
 
     // Digits group the way the UI language does, not the system culture (an English UI on a
     // Spanish system reads "34,249 servers", not "34.249 servers").
-    public string ShownCountText => FormatCount(_localizer, ShownCount, UiCulture(_localizer.Language));
-
-    private static CultureInfo UiCulture(string languageTag)
-    {
-        try
-        {
-            return CultureInfo.GetCultureInfo(languageTag);
-        }
-        catch (CultureNotFoundException)
-        {
-            return CultureInfo.InvariantCulture;
-        }
-    }
+    public string ShownCountText => FormatCount(_localizer, ShownCount, _localizer.Culture());
 
     public static string FormatCount(ILocalizer localizer, int count, CultureInfo culture) =>
         count == 1

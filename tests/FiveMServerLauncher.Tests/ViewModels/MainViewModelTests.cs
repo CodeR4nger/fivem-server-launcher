@@ -4322,7 +4322,8 @@ public partial class MainViewModelTests
         ShortcutIconWriter? iconWriter = null,
         LauncherSchemeRegistrar? webLinks = null,
         ISystemAnimationSetting? systemAnimations = null,
-        IClipboardService? clipboard = null)
+        IClipboardService? clipboard = null,
+        IFiveMDataCleaner? dataCleaner = null)
     {
         var resolver = new ServerResolver(
             new CfxService(
@@ -4370,6 +4371,7 @@ public partial class MainViewModelTests
                     iconWriter),
             webLinks: webLinks,
             systemAnimations: systemAnimations,
-            clipboard: clipboard);
+            clipboard: clipboard,
+            dataCleaner: dataCleaner);
     }
 }

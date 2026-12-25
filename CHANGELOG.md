@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- **Free up FiveM space** — a new **FiveM data** tab in Settings shows how much space the server cache, FiveM's own cache and the in-game browser cache take, and clears the ones you choose. Keybinds, logins and settings are not touched. FiveM must be closed, and a cache you moved to another drive with a link is left alone.
+
 ## [1.4.1] (2026-12-24)
 
 ### Changed
