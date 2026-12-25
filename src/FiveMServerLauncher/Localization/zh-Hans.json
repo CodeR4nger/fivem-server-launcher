@@ -176,5 +176,12 @@
   "FiveMDataClearing": "正在清理... {0}",
   "FiveMDataFreed": "已释放 {0}",
   "FiveMDataFreedPartly": "已释放 {0}。无法清理：{1}",
-  "FiveMDataCloseFiveM": "请先关闭 FiveM"
+  "FiveMDataCloseFiveM": "请先关闭 FiveM",
+  "FiveMDataSectionSecondClient": "第二个客户端",
+  "FiveMDataLogs": "日志",
+  "FiveMDataLogsDescription": "旧的日志文件。",
+  "FiveMDataCrashReports": "崩溃报告",
+  "FiveMDataCrashReportsDescription": "崩溃后 FiveM 支持人员可能会需要这些文件。",
+  "FiveMDataSecondServerCache": "服务器缓存（第二个客户端）",
+  "FiveMDataSecondBrowserCache": "游戏内浏览器缓存（第二个客户端）"
 }

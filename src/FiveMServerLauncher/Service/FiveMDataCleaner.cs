@@ -35,6 +35,9 @@ public sealed class FiveMDataCleaner(IClientInstallLocator installLocator, Func<
 {
     public const string TrashFolderName = "cfxlauncher-trash";
 
+    // The second client (-cl2) keeps copies of some folders under the same name plus this.
+    private const string SecondClient = "-cl2";
+
     private static readonly string[] BrowserCacheFolders =
     [
         "Cache", "Code Cache", "GPUCache", "GrShaderCache", "ShaderCache", "GraphiteDawnCache", "component_crx_cache"
@@ -127,12 +130,24 @@ public sealed class FiveMDataCleaner(IClientInstallLocator installLocator, Func<
     // The allowlist: nothing outside these folders is ever measured or deleted.
     private static IEnumerable<string> FoldersOf(FiveMDataOption option, string data) => option switch
     {
-        FiveMDataOption.ServerCache => [Path.Combine(data, "server-cache"), Path.Combine(data, "server-cache-priv")],
+        FiveMDataOption.ServerCache => ServerCaches(data),
         FiveMDataOption.FiveMCache => [Path.Combine(data, "cache")],
-        FiveMDataOption.BrowserCache => BrowserProfiles(Path.Combine(data, "nui-storage"))
-            .SelectMany(profile => BrowserCacheFolders.Select(name => Path.Combine(profile, name))),
+        FiveMDataOption.BrowserCache => BrowserCaches(data),
+        FiveMDataOption.Logs => [Path.Combine(AppDirectoryOf(data), "logs")],
+        FiveMDataOption.CrashReports => [Path.Combine(AppDirectoryOf(data), "crashes")],
+        FiveMDataOption.SecondClientServerCache => ServerCaches(data, SecondClient),
+        FiveMDataOption.SecondClientBrowserCache => BrowserCaches(data, SecondClient),
         _ => throw new ArgumentOutOfRangeException(nameof(option), option, null)
     };
+
+    private static string AppDirectoryOf(string data) => Path.GetDirectoryName(data)!;
+
+    private static IEnumerable<string> ServerCaches(string data, string client = "") =>
+        [Path.Combine(data, "server-cache" + client), Path.Combine(data, "server-cache-priv" + client)];
+
+    private static IEnumerable<string> BrowserCaches(string data, string client = "") =>
+        BrowserProfiles(Path.Combine(data, "nui-storage" + client))
+            .SelectMany(profile => BrowserCacheFolders.Select(name => Path.Combine(profile, name)));
 
     // The browser keeps one profile at the root, a default one and one per server.
     private static List<string> BrowserProfiles(string storage)

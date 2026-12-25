@@ -30,7 +30,7 @@ public partial class MainViewModelTests
 
     private static readonly string[] FiveMDataTabControls =
     [
-        "FiveMDataRows", "FiveMDataClearButton", "FiveMDataSelectAllButton", "FiveMDataResult"
+        "FiveMDataGroups", "FiveMDataClearButton", "FiveMDataSelectAllButton", "FiveMDataResult"
     ];
 
     private static readonly Dictionary<SettingsTab, (string Panel, string[] Controls)> SettingsTabPanels = new()
@@ -92,6 +92,13 @@ public partial class MainViewModelTests
                         // The tab scrolls: it may run past the window, never past its viewport's width.
                         .Where(problem => !problem.Contains("reaches outside the window")))
                     .ToList();
+
+                // FiveM data's actions are pinned under the list: whole, and inside the window
+                if (tab == SettingsTab.FiveMData)
+                {
+                    problems.AddRange(RegionProblems(
+                        window, "FiveM data actions", (FrameworkElement)page.FindName("FiveMDataActions")));
+                }
 
                 if (hidden.Any(panel => panel.IsVisible))
                 {
@@ -280,7 +287,7 @@ public partial class MainViewModelTests
             {
                 vm.SettingsTab = SettingsTab.FiveMData;
                 window.UpdateLayout();
-                var rows = (ItemsControl)SettingsPage(window).FindName("FiveMDataRows");
+                var rows = (ItemsControl)SettingsPage(window).FindName("FiveMDataGroups");
                 var boxes = Descendants<CheckBox>(rows).ToList();
 
                 // When the first box is ticked
@@ -298,16 +305,21 @@ public partial class MainViewModelTests
         });
 
         // Then
-        Assert.Equal(["Server cache", "FiveM cache", "In-game browser cache"], names);
-        Assert.Equal([false, true, true], separators);
-        Assert.Equal([true, false, false], selected);
+        Assert.Equal(
+            [
+                "Server cache", "FiveM cache", "In-game browser cache", "Logs", "Crash reports",
+                "Server cache (second client)", "In-game browser cache (second client)"
+            ],
+            names);
+        Assert.Equal([false, true, true, true, true, false, true], separators);
+        Assert.Equal([true, false, false, false, false, false, false], selected);
     }
 
     [Fact]
     public void FiveMDataTab_WhenFiveMIsNotFound_ShouldShowOnlyTheNote()
     {
         // Given / When
-        var (note, options) = RunOnSta(() =>
+        var (note, options, actions) = RunOnSta(() =>
         {
             var (window, vm) = ShowSettings("en", dataCleaner: new FakeFiveMDataCleaner { Sizes = null });
 
@@ -318,7 +330,8 @@ public partial class MainViewModelTests
                 var page = SettingsPage(window);
                 return (
                     ((FrameworkElement)page.FindName("FiveMDataNotFound")).IsVisible,
-                    ((FrameworkElement)page.FindName("FiveMDataOptions")).IsVisible);
+                    ((FrameworkElement)page.FindName("FiveMDataOptions")).IsVisible,
+                    ((FrameworkElement)page.FindName("FiveMDataActions")).IsVisible);
             }
             finally
             {
@@ -329,6 +342,7 @@ public partial class MainViewModelTests
         // Then
         Assert.True(note);
         Assert.False(options);
+        Assert.False(actions);
     }
 
     private static SettingsPage SettingsPage(MainWindow window) =>

@@ -176,5 +176,12 @@
   "FiveMDataClearing": "削除中... {0}",
   "FiveMDataFreed": "{0} を解放しました",
   "FiveMDataFreedPartly": "{0} を解放しました。削除できなかった項目: {1}",
-  "FiveMDataCloseFiveM": "先に FiveM を終了してください"
+  "FiveMDataCloseFiveM": "先に FiveM を終了してください",
+  "FiveMDataSectionSecondClient": "2つ目のクライアント",
+  "FiveMDataLogs": "ログ",
+  "FiveMDataLogsDescription": "古いログファイルです。",
+  "FiveMDataCrashReports": "クラッシュレポート",
+  "FiveMDataCrashReportsDescription": "クラッシュ後に FiveM サポートから求められることがあります。",
+  "FiveMDataSecondServerCache": "サーバーキャッシュ (2つ目のクライアント)",
+  "FiveMDataSecondBrowserCache": "ゲーム内ブラウザのキャッシュ (2つ目のクライアント)"
 }

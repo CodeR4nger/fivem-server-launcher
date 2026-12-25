@@ -64,6 +64,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <!-- Header: the title, and the tabs at the right edge of the content column. The
@@ -369,82 +370,105 @@
                     <StackPanel x:Name="FiveMDataOptions"
                                 Visibility="{Binding FiveMData.IsNotFound, Converter={StaticResource InverseBoolToVisibility}}">
 
-                        <StackPanel Style="{StaticResource SectionStyle}">
-                            <TextBlock Text="{loc:Loc FiveMDataSectionFreeSpace}" Style="{StaticResource PageSectionHeaderStyle}"/>
-                            <Border Style="{StaticResource PageGroupStyle}">
-                                <ItemsControl x:Name="FiveMDataRows"
-                                              ItemsSource="{Binding FiveMData.Rows}"
-                                              Focusable="False"
-                                              AlternationCount="{x:Static sys:Int32.MaxValue}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <StackPanel>
-                                                <Border x:Name="Separator" Style="{StaticResource RowSeparatorStyle}"/>
-                                                <!-- The whole row is the check box, so a click anywhere on it toggles -->
-                                                <CheckBox IsChecked="{Binding IsSelected}"
-                                                          IsEnabled="{Binding CanSelect}"
-                                                          Margin="0,14"
-                                                          AutomationProperties.Name="{Binding Name}"
-                                                          AutomationProperties.HelpText="{Binding Description}">
-                                                    <Grid Margin="8,0,0,0">
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="*"/>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                        </Grid.ColumnDefinitions>
-                                                        <StackPanel Margin="0,0,16,0">
-                                                            <TextBlock Text="{Binding Name}"
-                                                                       Style="{StaticResource RowTitleStyle}"
-                                                                       TextWrapping="Wrap"/>
-                                                            <TextBlock Text="{Binding Description}"
-                                                                       Style="{StaticResource CaptionTextStyle}"
-                                                                       TextWrapping="Wrap"
-                                                                       Margin="0,2,0,0"/>
+                        <ItemsControl x:Name="FiveMDataGroups"
+                                      ItemsSource="{Binding FiveMData.Groups}"
+                                      Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Style="{StaticResource SectionStyle}"
+                                                Visibility="{Binding IsShown, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock Text="{Binding Title}" Style="{StaticResource PageSectionHeaderStyle}"/>
+                                        <Border Style="{StaticResource PageGroupStyle}">
+                                            <ItemsControl ItemsSource="{Binding Rows}"
+                                                          Focusable="False"
+                                                          AlternationCount="{x:Static sys:Int32.MaxValue}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel>
+                                                            <Border x:Name="Separator" Style="{StaticResource RowSeparatorStyle}"/>
+                                                            <!-- The whole row is the check box, so a click anywhere on it toggles -->
+                                                            <CheckBox IsChecked="{Binding IsSelected}"
+                                                                      IsEnabled="{Binding CanSelect}"
+                                                                      Margin="0,14"
+                                                                      AutomationProperties.Name="{Binding Name}"
+                                                                      AutomationProperties.HelpText="{Binding Description}">
+                                                                <Grid Margin="8,0,0,0">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="Auto"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <StackPanel Margin="0,0,16,0">
+                                                                        <TextBlock Text="{Binding Name}"
+                                                                                   Style="{StaticResource RowTitleStyle}"
+                                                                                   TextWrapping="Wrap"/>
+                                                                        <TextBlock Text="{Binding Description}"
+                                                                                   Style="{StaticResource CaptionTextStyle}"
+                                                                                   TextWrapping="Wrap"
+                                                                                   Margin="0,2,0,0"/>
+                                                                    </StackPanel>
+                                                                    <TextBlock Grid.Column="1"
+                                                                               Text="{Binding SizeText}"
+                                                                               Style="{StaticResource BodyTextStyle}"
+                                                                               VerticalAlignment="Center"/>
+                                                                </Grid>
+                                                            </CheckBox>
                                                         </StackPanel>
-                                                        <TextBlock Grid.Column="1"
-                                                                   Text="{Binding SizeText}"
-                                                                   Style="{StaticResource BodyTextStyle}"
-                                                                   VerticalAlignment="Center"/>
-                                                    </Grid>
-                                                </CheckBox>
-                                            </StackPanel>
-                                            <DataTemplate.Triggers>
-                                                <Trigger Property="ItemsControl.AlternationIndex" Value="0">
-                                                    <Setter TargetName="Separator" Property="Visibility" Value="Collapsed"/>
-                                                </Trigger>
-                                            </DataTemplate.Triggers>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </Border>
-                        </StackPanel>
-
-                        <WrapPanel>
-                            <Button x:Name="FiveMDataClearButton"
-                                    Content="{Binding FiveMData.ClearText}"
-                                    Style="{StaticResource PrimaryButtonStyle}"
-                                    Command="{Binding ClearFiveMDataCommand}"
-                                    MinHeight="46"
-                                    Padding="24,0"
-                                    Margin="0,0,10,10"/>
-                            <Button x:Name="FiveMDataSelectAllButton"
-                                    Content="{Binding FiveMData.SelectAllText}"
-                                    Style="{StaticResource SecondaryButtonStyle}"
-                                    Command="{Binding FiveMData.ToggleSelectAllCommand}"
-                                    MinHeight="46"
-                                    Padding="22,0"
-                                    Margin="0,0,10,10"/>
-                        </WrapPanel>
-
-                        <TextBlock x:Name="FiveMDataResult"
-                                   Text="{Binding FiveMData.ResultText}"
-                                   Style="{StaticResource BodyTextStyle}"
-                                   TextWrapping="Wrap"
-                                   AutomationProperties.LiveSetting="Polite"
-                                   Margin="4,4,4,0"/>
+                                                        <DataTemplate.Triggers>
+                                                            <Trigger Property="ItemsControl.AlternationIndex" Value="0">
+                                                                <Setter TargetName="Separator" Property="Visibility" Value="Collapsed"/>
+                                                            </Trigger>
+                                                        </DataTemplate.Triggers>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Border>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
                 </StackPanel>
             </Grid>
         </ScrollViewer>
+
+        <!-- FiveM data's actions stay in view under the scrolling list, however long it is -->
+        <Grid Grid.Row="2"
+              Margin="0,0,28,8"
+              Visibility="{Binding IsFiveMDataSettingsTab, Converter={StaticResource BoolToVisibility}}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1000*" MaxWidth="900"/>
+                <ColumnDefinition Width="1*"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel x:Name="FiveMDataActions"
+                        Margin="0,12,0,0"
+                        Visibility="{Binding FiveMData.IsNotFound, Converter={StaticResource InverseBoolToVisibility}}">
+
+                    <WrapPanel>
+                        <Button x:Name="FiveMDataClearButton"
+                                Content="{Binding FiveMData.ClearText}"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Command="{Binding ClearFiveMDataCommand}"
+                                MinHeight="46"
+                                Padding="24,0"
+                                Margin="0,0,10,10"/>
+                        <Button x:Name="FiveMDataSelectAllButton"
+                                Content="{Binding FiveMData.SelectAllText}"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding FiveMData.ToggleSelectAllCommand}"
+                                MinHeight="46"
+                                Padding="22,0"
+                                Margin="0,0,10,10"/>
+                    </WrapPanel>
+
+                    <TextBlock x:Name="FiveMDataResult"
+                               Text="{Binding FiveMData.ResultText}"
+                               Style="{StaticResource BodyTextStyle}"
+                               TextWrapping="Wrap"
+                               AutomationProperties.LiveSetting="Polite"
+                               Margin="4,0,4,10"/>
+            </StackPanel>
+        </Grid>
     </Grid>
 
 </UserControl>

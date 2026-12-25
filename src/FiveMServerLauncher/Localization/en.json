@@ -175,5 +175,12 @@
   "FiveMDataClearing": "Clearing... {0}",
   "FiveMDataFreed": "Freed {0}",
   "FiveMDataFreedPartly": "Freed {0}. Could not clear: {1}",
-  "FiveMDataCloseFiveM": "Close FiveM first"
+  "FiveMDataCloseFiveM": "Close FiveM first",
+  "FiveMDataSectionSecondClient": "SECOND CLIENT",
+  "FiveMDataLogs": "Logs",
+  "FiveMDataLogsDescription": "Old log files.",
+  "FiveMDataCrashReports": "Crash reports",
+  "FiveMDataCrashReportsDescription": "FiveM support may ask for these after a crash.",
+  "FiveMDataSecondServerCache": "Server cache (second client)",
+  "FiveMDataSecondBrowserCache": "In-game browser cache (second client)"
 }

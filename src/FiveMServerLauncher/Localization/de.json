@@ -176,5 +176,12 @@
   "FiveMDataClearing": "Wird gelöscht... {0}",
   "FiveMDataFreed": "{0} freigegeben",
   "FiveMDataFreedPartly": "{0} freigegeben. Nicht gelöscht: {1}",
-  "FiveMDataCloseFiveM": "Schließe zuerst FiveM"
+  "FiveMDataCloseFiveM": "Schließe zuerst FiveM",
+  "FiveMDataSectionSecondClient": "ZWEITER CLIENT",
+  "FiveMDataLogs": "Protokolle",
+  "FiveMDataLogsDescription": "Alte Protokolldateien.",
+  "FiveMDataCrashReports": "Absturzberichte",
+  "FiveMDataCrashReportsDescription": "Der FiveM-Support fragt nach einem Absturz eventuell danach.",
+  "FiveMDataSecondServerCache": "Server-Cache (zweiter Client)",
+  "FiveMDataSecondBrowserCache": "Cache des Spielbrowsers (zweiter Client)"
 }

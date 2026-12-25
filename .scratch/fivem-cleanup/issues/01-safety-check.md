@@ -67,3 +67,10 @@ client wrote it was not established.
 **Paused 2026-12-24 after check C.** The install is back to its original state. Resume at check D
 (whole `nui-storage` aside), then E to K. A, B and C cover the server cache, FiveM cache and browser
 cache options; logs and crash reports still need check E.
+
+**Changed order.** The remaining options are built first and stay on the branch; the checks are then
+done with the launcher itself (clear one option, look in the game, Restore). Nothing is released
+before its check passes. Extra checks for options that did not exist when the table was written:
+
+- L. Second client server cache: `-cl2` starts, downloads again and joins.
+- M. Second client browser cache: `-cl2` pages work and its logins remain.

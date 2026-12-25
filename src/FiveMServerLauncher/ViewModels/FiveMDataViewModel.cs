@@ -27,7 +27,19 @@ public sealed class FiveMDataViewModel : INotifyPropertyChanged
     {
         _localizer = localizer;
         _cleaner = cleaner;
-        Rows = Enum.GetValues<FiveMDataOption>().Select(option => new FiveMDataRow(option, localizer)).ToArray();
+        Groups =
+        [
+            Group("FiveMDataSectionFreeSpace", options:
+            [
+                FiveMDataOption.ServerCache, FiveMDataOption.FiveMCache, FiveMDataOption.BrowserCache,
+                FiveMDataOption.Logs, FiveMDataOption.CrashReports
+            ]),
+            Group("FiveMDataSectionSecondClient", isHiddenWhenEmpty: true, options:
+            [
+                FiveMDataOption.SecondClientServerCache, FiveMDataOption.SecondClientBrowserCache
+            ])
+        ];
+        Rows = Groups.SelectMany(group => group.Rows).ToArray();
         ToggleSelectAllCommand = new RelayCommand(ToggleSelectAll, () => Rows.Any(row => row.CanSelect));
 
         foreach (var row in Rows)
@@ -38,6 +50,12 @@ public sealed class FiveMDataViewModel : INotifyPropertyChanged
         _localizer.LanguageChanged += (_, _) => RaiseTexts();
     }
 
+    private FiveMDataGroup Group(string titleKey, FiveMDataOption[] options, bool isHiddenWhenEmpty = false) =>
+        new(_localizer, titleKey, options.Select(option => new FiveMDataRow(option, _localizer)).ToArray(), isHiddenWhenEmpty);
+
+    public IReadOnlyList<FiveMDataGroup> Groups { get; }
+
+    /// <summary>Every row of every group, in display order.</summary>
     public IReadOnlyList<FiveMDataRow> Rows { get; }
 
     public ICommand ToggleSelectAllCommand { get; }
@@ -109,6 +127,11 @@ public sealed class FiveMDataViewModel : INotifyPropertyChanged
         foreach (var row in Rows)
         {
             row.Bytes = sizes?.GetValueOrDefault(row.Option) ?? 0;
+        }
+
+        foreach (var group in Groups)
+        {
+            group.Measured();
         }
 
         CommandManager.InvalidateRequerySuggested();
@@ -218,6 +241,11 @@ public sealed class FiveMDataViewModel : INotifyPropertyChanged
         foreach (var row in Rows)
         {
             row.RaiseTexts();
+        }
+
+        foreach (var group in Groups)
+        {
+            group.RaiseTexts();
         }
 
         Raise(nameof(ResultText));

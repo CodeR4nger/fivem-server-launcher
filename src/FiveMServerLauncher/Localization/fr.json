@@ -176,5 +176,12 @@
   "FiveMDataClearing": "Suppression... {0}",
   "FiveMDataFreed": "{0} libérés",
   "FiveMDataFreedPartly": "{0} libérés. Impossible d'effacer : {1}",
-  "FiveMDataCloseFiveM": "Fermez d'abord FiveM"
+  "FiveMDataCloseFiveM": "Fermez d'abord FiveM",
+  "FiveMDataSectionSecondClient": "SECOND CLIENT",
+  "FiveMDataLogs": "Journaux",
+  "FiveMDataLogsDescription": "Anciens fichiers journaux.",
+  "FiveMDataCrashReports": "Rapports de plantage",
+  "FiveMDataCrashReportsDescription": "Le support FiveM peut les demander après un plantage.",
+  "FiveMDataSecondServerCache": "Cache des serveurs (second client)",
+  "FiveMDataSecondBrowserCache": "Cache du navigateur en jeu (second client)"
 }

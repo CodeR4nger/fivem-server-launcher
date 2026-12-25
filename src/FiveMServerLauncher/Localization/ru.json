@@ -176,5 +176,12 @@
   "FiveMDataClearing": "Удаление... {0}",
   "FiveMDataFreed": "Освобождено {0}",
   "FiveMDataFreedPartly": "Освобождено {0}. Не удалось удалить: {1}",
-  "FiveMDataCloseFiveM": "Сначала закройте FiveM"
+  "FiveMDataCloseFiveM": "Сначала закройте FiveM",
+  "FiveMDataSectionSecondClient": "ВТОРОЙ КЛИЕНТ",
+  "FiveMDataLogs": "Журналы",
+  "FiveMDataLogsDescription": "Старые файлы журналов.",
+  "FiveMDataCrashReports": "Отчёты о сбоях",
+  "FiveMDataCrashReportsDescription": "Поддержка FiveM может запросить их после сбоя.",
+  "FiveMDataSecondServerCache": "Кэш серверов (второй клиент)",
+  "FiveMDataSecondBrowserCache": "Кэш игрового браузера (второй клиент)"
 }

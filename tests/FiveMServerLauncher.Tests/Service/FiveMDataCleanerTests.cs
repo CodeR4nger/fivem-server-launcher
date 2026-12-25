@@ -29,6 +29,12 @@ public sealed class FiveMDataCleanerTests : IDisposable
         Put(@"data\nui-storage\Cache\f_1", 7);
         Put(@"data\nui-storage\Default\Code Cache\js\f_2", 8);
         Put(@"data\nui-storage\context-server_42\GPUCache\f_3", 9);
+        Put(@"logs\CitizenFX_log.log", 2);
+        Put(@"crashes\reports\a.dmp", 3);
+        Put(@"data\server-cache-cl2\db\CURRENT", 1);
+        Put(@"data\server-cache-priv-cl2\cache_bbb", 4);
+        Put(@"data\nui-storage-cl2\Cache\f_4", 5);
+        Put(@"data\nui-storage-cl2\context-server_42\Code Cache\f_5", 6);
     }
 
     public void Dispose()
@@ -51,6 +57,10 @@ public sealed class FiveMDataCleanerTests : IDisposable
         Assert.Equal(111, sizes![FiveMDataOption.ServerCache]);
         Assert.Equal(35, sizes[FiveMDataOption.FiveMCache]);
         Assert.Equal(24, sizes[FiveMDataOption.BrowserCache]);
+        Assert.Equal(2, sizes[FiveMDataOption.Logs]);
+        Assert.Equal(3, sizes[FiveMDataOption.CrashReports]);
+        Assert.Equal(5, sizes[FiveMDataOption.SecondClientServerCache]);
+        Assert.Equal(11, sizes[FiveMDataOption.SecondClientBrowserCache]);
     }
 
     [Fact]
@@ -92,6 +102,15 @@ public sealed class FiveMDataCleanerTests : IDisposable
         @"data\nui-storage\Cache",
         @"data\nui-storage\Default\Code Cache",
         @"data\nui-storage\context-server_42\GPUCache")]
+    [InlineData(FiveMDataOption.Logs, 2, "logs")]
+    [InlineData(FiveMDataOption.CrashReports, 3, "crashes")]
+    [InlineData(
+        FiveMDataOption.SecondClientServerCache, 5, @"data\server-cache-cl2", @"data\server-cache-priv-cl2")]
+    [InlineData(
+        FiveMDataOption.SecondClientBrowserCache,
+        11,
+        @"data\nui-storage-cl2\Cache",
+        @"data\nui-storage-cl2\context-server_42\Code Cache")]
     public async Task Clear_ShouldRemoveOnlyThatOption(FiveMDataOption option, long bytes, params string[] removed)
     {
         // Given — every folder of every option
@@ -117,12 +136,10 @@ public sealed class FiveMDataCleanerTests : IDisposable
             @"CitizenFX.ini",
             @"data\game-storage\game_profiles",
             @"data\game-storage\launcher\Cache\keep.bin",
-            @"data\nui-storage-cl2\Cache\f_1",
+            @"data\nui-storage-cl2\Default\Network\Cookies",
             @"data\nui-storage\Default\Network\Cookies",
             @"data\nui-storage\Local State",
             @"data\nui-storage\context-server_42\Local Storage\leveldb\CURRENT",
-            @"data\server-cache-cl2\db\CURRENT",
-            @"data\server-cache-priv-cl2\cache_bbb",
             @"favorites.json",
             @"plugins\mod.asi"
         ];
@@ -135,7 +152,7 @@ public sealed class FiveMDataCleanerTests : IDisposable
         var result = await Cleaner().ClearAsync(Everything);
 
         // Then
-        Assert.Equal(170, result.BytesFreed);
+        Assert.Equal(191, result.BytesFreed);
         Assert.Equal(kept.Order(StringComparer.Ordinal), AllFiles());
     }
 
@@ -168,7 +185,7 @@ public sealed class FiveMDataCleanerTests : IDisposable
 
         // Then — never a half-emptied cache
         Assert.Equal([FiveMDataOption.ServerCache], result.Incomplete);
-        Assert.Equal(60, result.BytesFreed);
+        Assert.Equal(81, result.BytesFreed);
         Assert.Equal([@"data\server-cache-priv\cache_aaa", @"data\server-cache-priv\db\000003.log"], AllFiles());
     }
 

@@ -11,7 +11,11 @@ internal sealed class FakeFiveMDataCleaner : IFiveMDataCleaner
     {
         [FiveMDataOption.ServerCache] = 33 * Gigabyte,
         [FiveMDataOption.FiveMCache] = Gigabyte / 2,
-        [FiveMDataOption.BrowserCache] = Gigabyte
+        [FiveMDataOption.BrowserCache] = Gigabyte,
+        [FiveMDataOption.Logs] = 1024 * 1024,
+        [FiveMDataOption.CrashReports] = 1024 * 1024,
+        [FiveMDataOption.SecondClientServerCache] = 2 * 1024 * 1024,
+        [FiveMDataOption.SecondClientBrowserCache] = 3 * 1024 * 1024
     };
 
     public CleanResult Result { get; set; } = new(IsFiveMRunning: false, 34 * Gigabyte, []);

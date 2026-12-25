@@ -1,7 +1,7 @@
 # Feature: Clean up FiveM data (choose what to clear, or clear all)
 
-Status: in progress (`issues/` 01–09). Options 1, 2 and 3 passed the safety check and are built;
-the rest wait for checks D to K.
+Status: in progress (`issues/` 01–09). Options 1, 2 and 3 passed the safety check. All
+options are built on the branch first; none is released before its check passes.
 
 ## Problem Statement
 
@@ -43,10 +43,14 @@ Shown in two groups: **Free up space** (1, 2, 3, 5, 6) and **Reset** (4, 7, 8, 9
   folder: `Cache`, `Code Cache`, `GPUCache`, `GrShaderCache`, `ShaderCache`,
   `GraphiteDawnCache`, `component_crx_cache`. Option 4 is everything else in `nui-storage`;
   3 + 4 together empty it.
-- **Second client.** `-cl2` keeps its own `server-cache-cl2`, `server-cache-priv-cl2`,
-  `nui-storage-cl2` and `kvs_cl2`. One "Include the second client" switch, off by default and
-  shown only when any of them exists, adds them to options 1, 3, 4 and 10. No separate `fivem.cfg`
-  was found, so 7 and 8 always affect both clients.
+- **Second client.** `-cl2` keeps its own server cache (`server-cache-cl2`,
+  `server-cache-priv-cl2`: 112 MB), in-game browser profile (`nui-storage-cl2`: 496 MB) and KVP
+  (`kvs_cl2`). Each is an option of its own, in a **Second client** group shown only when any of
+  that data exists: server cache, browser cache, browser data, KVP. Select all includes them. The
+  options of the main client never touch them. FiveM's own cache (`data\cache`), logs, crash
+  reports and `fivem.cfg` have no second copy, so options 2 and 5 to 9 cover both clients.
+  (Changed 2026-12-24: the first draft had one "Include the second client" switch, which could not
+  clear one client's data without the other's.)
 - **KVP is all or nothing.** It is one LevelDB keyed by resource name, not by server, so
   "only this server" cannot be offered.
 
@@ -153,7 +157,7 @@ An option that fails its check is dropped or changed here before its ticket is b
 1. Verification above.
 2. The tab with sizes, and the Free up space group.
 3. Backups, the Reset group and restore.
-4. Second client switch.
+4. Second client options.
 
 Select all ships with step 2 and covers the Reset group from step 3.
 

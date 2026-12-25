@@ -176,5 +176,12 @@
   "FiveMDataClearing": "Borrando... {0}",
   "FiveMDataFreed": "{0} liberados",
   "FiveMDataFreedPartly": "{0} liberados. No se pudo borrar: {1}",
-  "FiveMDataCloseFiveM": "Cierra FiveM primero"
+  "FiveMDataCloseFiveM": "Cierra FiveM primero",
+  "FiveMDataSectionSecondClient": "SEGUNDO CLIENTE",
+  "FiveMDataLogs": "Registros",
+  "FiveMDataLogsDescription": "Archivos de registro antiguos.",
+  "FiveMDataCrashReports": "Informes de errores",
+  "FiveMDataCrashReportsDescription": "El soporte de FiveM puede pedirlos después de un cierre inesperado.",
+  "FiveMDataSecondServerCache": "Caché de servidores (segundo cliente)",
+  "FiveMDataSecondBrowserCache": "Caché del navegador del juego (segundo cliente)"
 }

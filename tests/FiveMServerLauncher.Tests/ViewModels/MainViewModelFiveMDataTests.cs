@@ -37,7 +37,9 @@ public partial class MainViewModelTests
         var vm = await OpenFiveMDataAsync(new FakeFiveMDataCleaner());
 
         // Then
-        Assert.Equal(["33.0 GB", "512 MB", "1.0 GB"], vm.FiveMData.Rows.Select(row => row.SizeText));
+        Assert.Equal(
+            ["33.0 GB", "512 MB", "1.0 GB", "1 MB", "1 MB", "2 MB", "3 MB"],
+            vm.FiveMData.Rows.Select(row => row.SizeText));
         Assert.All(vm.FiveMData.Rows, row => Assert.True(row.CanSelect));
         Assert.All(vm.FiveMData.Rows, row => Assert.False(row.IsSelected));
         Assert.False(vm.ClearFiveMDataCommand.CanExecute(null));
@@ -97,7 +99,8 @@ public partial class MainViewModelTests
 
         // Then
         Assert.Equal("Nothing to clear", vm.FiveMData.Rows[1].SizeText);
-        Assert.Equal([true, false, true], vm.FiveMData.Rows.Select(row => row.IsSelected));
+        Assert.False(vm.FiveMData.Rows[1].IsSelected);
+        Assert.All(vm.FiveMData.Rows.Where(row => row.Option != FiveMDataOption.FiveMCache), row => Assert.True(row.IsSelected));
     }
 
     [Theory]
@@ -135,6 +138,54 @@ public partial class MainViewModelTests
 
         vm.FiveMData.ToggleSelectAllCommand.Execute(null);
         Assert.All(vm.FiveMData.Rows, row => Assert.False(row.IsSelected));
+    }
+
+    [Fact]
+    public async Task FiveMDataGroups_ShouldKeepTheSecondClientApart()
+    {
+        // When
+        var vm = await OpenFiveMDataAsync(new FakeFiveMDataCleaner());
+
+        // Then — every option sits in exactly one group
+        Assert.Equal(["FREE UP SPACE", "SECOND CLIENT"], vm.FiveMData.Groups.Select(group => group.Title));
+        Assert.Equal(vm.FiveMData.Rows, vm.FiveMData.Groups.SelectMany(group => group.Rows));
+        Assert.Equal(
+            ["Server cache (second client)", "In-game browser cache (second client)"],
+            vm.FiveMData.Groups[1].Rows.Select(row => row.Name));
+        Assert.All(vm.FiveMData.Groups, group => Assert.True(group.IsShown));
+    }
+
+    [Fact]
+    public async Task FiveMDataGroups_WithoutSecondClientData_ShouldHideThatGroup()
+    {
+        // Given
+        var cleaner = new FakeFiveMDataCleaner();
+        cleaner.Sizes!.Remove(FiveMDataOption.SecondClientServerCache);
+        cleaner.Sizes.Remove(FiveMDataOption.SecondClientBrowserCache);
+
+        // When
+        var vm = await OpenFiveMDataAsync(cleaner);
+
+        // Then
+        Assert.Equal([true, false], vm.FiveMData.Groups.Select(group => group.IsShown));
+    }
+
+    [Fact]
+    public async Task FiveMDataGroups_WhileMeasuringAgain_ShouldNotFlicker()
+    {
+        // Given — a shown second client group
+        var cleaner = new FakeFiveMDataCleaner();
+        var vm = await OpenFiveMDataAsync(cleaner);
+        var measured = new TaskCompletionSource();
+        cleaner.MeasureGates.Enqueue(measured.Task);
+
+        // When
+        var measuring = vm.FiveMData.RefreshAsync();
+
+        // Then
+        Assert.True(vm.FiveMData.Groups[1].IsShown);
+        measured.SetResult();
+        await measuring;
     }
 
     [Fact]

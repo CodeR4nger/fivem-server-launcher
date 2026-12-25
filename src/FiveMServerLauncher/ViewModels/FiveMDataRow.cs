@@ -27,15 +27,21 @@ public sealed class FiveMDataRow : INotifyPropertyChanged
         FiveMDataOption.ServerCache => "FiveMDataServerCache",
         FiveMDataOption.FiveMCache => "FiveMDataFiveMCache",
         FiveMDataOption.BrowserCache => "FiveMDataBrowserCache",
+        FiveMDataOption.Logs => "FiveMDataLogs",
+        FiveMDataOption.CrashReports => "FiveMDataCrashReports",
+        FiveMDataOption.SecondClientServerCache => "FiveMDataSecondServerCache",
+        FiveMDataOption.SecondClientBrowserCache => "FiveMDataSecondBrowserCache",
         _ => throw new InvalidOperationException($"No name for {Option}")
     });
 
     /// <summary>What the user notices after clearing it.</summary>
     public string Description => _localizer.Get(Option switch
     {
-        FiveMDataOption.ServerCache => "FiveMDataServerCacheDescription",
+        FiveMDataOption.ServerCache or FiveMDataOption.SecondClientServerCache => "FiveMDataServerCacheDescription",
         FiveMDataOption.FiveMCache => "FiveMDataFiveMCacheDescription",
-        FiveMDataOption.BrowserCache => "FiveMDataBrowserCacheDescription",
+        FiveMDataOption.BrowserCache or FiveMDataOption.SecondClientBrowserCache => "FiveMDataBrowserCacheDescription",
+        FiveMDataOption.Logs => "FiveMDataLogsDescription",
+        FiveMDataOption.CrashReports => "FiveMDataCrashReportsDescription",
         _ => throw new InvalidOperationException($"No description for {Option}")
     });
 

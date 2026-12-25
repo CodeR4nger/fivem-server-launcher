@@ -176,5 +176,12 @@
   "FiveMDataClearing": "Usuwanie... {0}",
   "FiveMDataFreed": "Zwolniono {0}",
   "FiveMDataFreedPartly": "Zwolniono {0}. Nie udało się usunąć: {1}",
-  "FiveMDataCloseFiveM": "Najpierw zamknij FiveM"
+  "FiveMDataCloseFiveM": "Najpierw zamknij FiveM",
+  "FiveMDataSectionSecondClient": "DRUGI KLIENT",
+  "FiveMDataLogs": "Dzienniki",
+  "FiveMDataLogsDescription": "Stare pliki dziennika.",
+  "FiveMDataCrashReports": "Raporty o awariach",
+  "FiveMDataCrashReportsDescription": "Pomoc techniczna FiveM może o nie poprosić po awarii.",
+  "FiveMDataSecondServerCache": "Pamięć podręczna serwerów (drugi klient)",
+  "FiveMDataSecondBrowserCache": "Pamięć podręczna przeglądarki w grze (drugi klient)"
 }
