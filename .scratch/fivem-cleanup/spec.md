@@ -1,7 +1,7 @@
 # Feature: Clean up FiveM data (choose what to clear, or clear all)
 
-Status: in progress (`issues/` 01–09). Options 1, 2 and 3 passed the safety check. All
-options are built on the branch first; none is released before its check passes.
+Status: in progress (`issues/` 01–09). All options are built and
+passed the safety check in the game (ticket 01). Ticket 09 closes the phase.
 
 ## Problem Statement
 

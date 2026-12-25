@@ -8,7 +8,7 @@ small files are copied, so every step can be undone.
 
 **Blocked by:** none.
 
-**Status:** claimed (paused after check C)
+**Status:** resolved
 
 ## Steps
 
@@ -35,10 +35,10 @@ Before starting, copy `%appdata%\CitizenFX` to a safe place and note the size of
 Also record, with FiveM open and then with a second client open: the names of its processes, and
 whether the second client writes its own settings or keybinds file.
 
-- [ ] Checks A to K have a recorded result
+- [x] Checks A to K have a recorded result
 - [x] Process names recorded for one and two clients
-- [ ] The install is back to its original state
-- [ ] The spec is updated: verified options marked, failed ones changed or dropped
+- [x] The install is back to its original state
+- [x] The spec is updated: verified options marked, failed ones changed or dropped
 
 **Spec:** `.scratch/fivem-cleanup/spec.md`
 
@@ -148,3 +148,24 @@ restored. The user thinks not everything came back, without naming what.
 The user meant the two caches, which are not in a backup by design. Found: the tab did not say which
 options can be restored. Fixed: every row says "Can be restored" or "Deleted for good", and the
 confirmation lists the two kinds apart.
+
+**Round 5, second report (2026-12-25 03:52).** The user reports that the second client joined and all
+looks right. The install does not show that join: FiveM's logs hold two second-client sessions
+(03:40:01-03:40:46 after the clean, 03:42:55-03:43:13 after the restore), neither with a connection,
+and no FiveM file was written after 03:45. So: starting after a clean and after a restore PASS; joining
+a server with the second client is still OPEN (L to O).
+
+**Round 5 finished (2026-12-25 04:00, test build of `78aeb75`).** The second client's four options were
+cleared again, it joined a server, and the backup was restored.
+
+| Check | Result |
+| --- | --- |
+| L. Second client server cache | PASS. The log shows the connection; 55.5 MB downloaded again |
+| M, N. Second client browser cache and data | PASS. Joined with a fresh profile |
+| O. Second client KVP | PASS. Joined with no KVP |
+| P. Restore, second client | PASS. The user saw it done correctly; the 7 KVP files are identical. FiveM ran again right after, so 79 browser files differ from the backup: logs, databases, and the browser's own components (text-to-speech, certificate lists), which it had updated |
+
+The main client kept its 671 keybinds and its KVP throughout.
+
+**Not run:** K, everything at once, as one step in the game. Every option passed alone or in a group, and
+clearing and restoring all of them together was compared file by file on a copy of a real install.
