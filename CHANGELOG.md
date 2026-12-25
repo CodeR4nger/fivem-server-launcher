@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.5.0] (2026-12-25)
 
 ### Added
 - **Clear FiveM data** — a new **FiveM data** tab in Settings shows how much space FiveM's caches, logs and crash reports take, and clears the ones you choose. The second client's data is listed apart. FiveM must be closed, and a cache you moved to another drive with a link is left alone.
