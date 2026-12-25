@@ -30,6 +30,11 @@ Built with C#/.NET 10 + WPF (MVVM), developed strictly with TDD.
   in the launcher.
 - **Dev mode** (a Settings tab) — open FiveM or RedM directly with a specific game build / pure
   mode, and launch a second client.
+- **FiveM data** (a Settings tab) — see how much space FiveM's caches, logs and crash reports take
+  and clear the ones you choose; reset keybinds, FiveM settings, graphics, in-game logins or saved
+  server data (KVP), each on its own, with a verified backup first and a Restore button. The second
+  client's data is listed apart. FiveM Legacy only, and FiveM must be closed. Backups are kept in
+  `fivem-backups` next to the exe and can contain your in-game logins, so do not share them.
 - **Auto-launch** — optionally remembers your last server and connects automatically at startup.
 - **Web links** — turn on the web links switch under Settings and links such as
   `cfxlauncher://connect/cfx.re/join/<id>` (any address form after `connect/`) open the server

@@ -13,7 +13,11 @@ public sealed record BackupSource(string Item, string Root, IReadOnlyList<string
 public sealed record FiveMBackup(string Path, DateTimeOffset CreatedAt, IReadOnlyList<string> Items);
 
 /// <summary>A backup could not be made, or cannot be trusted. Nothing was changed.</summary>
-public sealed class FiveMBackupException(string message, Exception? inner = null) : Exception(message, inner);
+public class FiveMBackupException(string message, Exception? inner = null) : Exception(message, inner);
+
+/// <summary>The backup folder cannot be written, or its drive is full. Nothing was changed.</summary>
+public sealed class FiveMBackupFolderException(string message, Exception? inner = null)
+    : FiveMBackupException(message, inner);
 
 /// <summary>
 /// Zip backups of FiveM data that cannot be downloaded again. A backup exists only once it has
@@ -25,11 +29,20 @@ public sealed class FiveMBackupStore(string directory, TimeProvider? timeProvide
     private const int KeptBackups = 5;
     private const string ManifestName = "manifest.json";
 
+    // The names FreePath gives, while the zip is being written.
+    private const string PartialPattern = "????-??-?? ??????*.zip.partial";
+
+    // Long enough that a backup still being written is never taken for a leftover.
+    private static readonly TimeSpan PartialLifetime = TimeSpan.FromHours(1);
+
+    private const int DiskFull = unchecked((int)0x80070070);
+    private const int HandleDiskFull = unchecked((int)0x80070027);
+
     private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
 
     /// <summary>
-    /// Writes and verifies a backup, then drops all but the newest five.
-    /// <paramref name="keep"/> is never dropped (the backup about to be restored).
+    /// Writes and verifies a backup, then drops all but the newest five. The last backup of an
+    /// item is never dropped, nor is <paramref name="keep"/> (the backup about to be restored).
     /// </summary>
     /// <exception cref="FiveMBackupException">No backup was made and no old one was dropped.</exception>
     public FiveMBackup Create(IReadOnlyList<BackupSource> sources, FiveMBackup? keep = null)
@@ -51,6 +64,8 @@ public sealed class FiveMBackupStore(string directory, TimeProvider? timeProvide
         {
             return [];
         }
+
+        DeleteInterrupted();
 
         return Directory.GetFiles(directory, "*.zip")
             .Select(TryDescribe)
@@ -88,11 +103,7 @@ public sealed class FiveMBackupStore(string directory, TimeProvider? timeProvide
             }
             catch
             {
-                if (Directory.Exists(target))
-                {
-                    Directory.Delete(target, recursive: true);
-                }
-
+                FileTree.TryDelete(target);
                 throw;
             }
         });
@@ -100,10 +111,10 @@ public sealed class FiveMBackupStore(string directory, TimeProvider? timeProvide
 
     private FiveMBackup WriteVerified(IReadOnlyList<BackupSource> sources)
     {
-        Directory.CreateDirectory(directory);
         var now = _timeProvider.GetLocalNow();
         var path = FreePath(now);
         var partial = path + ".partial";
+        ClaimFile(partial);
 
         try
         {
@@ -118,6 +129,20 @@ public sealed class FiveMBackupStore(string directory, TimeProvider? timeProvide
         }
 
         return new FiveMBackup(path, now, sources.Select(source => source.Item).ToList());
+    }
+
+    // Its own step, so a folder that cannot be written is not taken for data that cannot be read.
+    private void ClaimFile(string path)
+    {
+        try
+        {
+            Directory.CreateDirectory(directory);
+            File.Create(path).Dispose();
+        }
+        catch (Exception exception) when (FileTree.IsFault(exception))
+        {
+            throw new FiveMBackupFolderException("The backup folder cannot be written.", exception);
+        }
     }
 
     private string FreePath(DateTimeOffset now)
@@ -135,7 +160,7 @@ public sealed class FiveMBackupStore(string directory, TimeProvider? timeProvide
 
     private static void Write(string path, IReadOnlyList<BackupSource> sources, DateTimeOffset now)
     {
-        using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
+        using var zip = new ZipArchive(File.Create(path), ZipArchiveMode.Create);
         var items = sources
             .Select(source => new ManifestItem(source.Item, source.Files.Select(file => AddFile(zip, source, file)).ToList()))
             .ToList();
@@ -147,10 +172,11 @@ public sealed class FiveMBackupStore(string directory, TimeProvider? timeProvide
     private static ManifestFile AddFile(ZipArchive zip, BackupSource source, string file)
     {
         var name = file.Replace('\\', '/');
-        using var input = new FileStream(Path.Combine(source.Root, file), FileMode.Open, FileAccess.Read, FileShare.Read);
+        var path = Path.Combine(source.Root, file);
+        using var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         using var output = zip.CreateEntry(EntryName(source.Item, name), CompressionLevel.Fastest).Open();
 
-        return new ManifestFile(name, CopyHashing(input, output));
+        return new ManifestFile(name, CopyHashing(input, output), new FileInfo(path).IsReadOnly);
     }
 
     // Reads every file back out of the finished zip.
@@ -173,9 +199,16 @@ public sealed class FiveMBackupStore(string directory, TimeProvider? timeProvide
         var path = SafePath(target, file.Path);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
-        using var input = Entry(zip, item, file).Open();
-        using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
-        RequireHash(file, CopyHashing(input, output));
+        using (var input = Entry(zip, item, file).Open())
+        using (var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write))
+        {
+            RequireHash(file, CopyHashing(input, output));
+        }
+
+        if (file.IsReadOnly)
+        {
+            File.SetAttributes(path, FileAttributes.ReadOnly);
+        }
     }
 
     // The manifest is a file anyone can edit: a path must stay under the target, and may not
@@ -250,8 +283,13 @@ public sealed class FiveMBackupStore(string directory, TimeProvider? timeProvide
         var backups = List();
         var droppable = backups.Where(backup => backup.Path != keep?.Path).ToList();
         var kept = KeptBackups - (backups.Count - droppable.Count);
+        var lastOfAnItem = backups
+            .SelectMany(backup => backup.Items.Select(item => (Item: item, backup.Path)))
+            .DistinctBy(entry => entry.Item)
+            .Select(entry => entry.Path)
+            .ToHashSet();
 
-        foreach (var backup in droppable.Skip(kept))
+        foreach (var backup in droppable.Skip(kept).Where(backup => !lastOfAnItem.Contains(backup.Path)))
         {
             try
             {
@@ -263,11 +301,27 @@ public sealed class FiveMBackupStore(string directory, TimeProvider? timeProvide
         }
     }
 
+    // A backup cut short (the launcher was closed) may hold logins, so it does not stay.
+    private void DeleteInterrupted()
+    {
+        foreach (var partial in new DirectoryInfo(directory).GetFiles(PartialPattern))
+        {
+            if (DateTime.UtcNow - partial.LastWriteTimeUtc > PartialLifetime)
+            {
+                FileTree.TryDelete(partial.FullName);
+            }
+        }
+    }
+
     private static T Guard<T>(string failure, Func<T> work)
     {
         try
         {
             return work();
+        }
+        catch (IOException exception) when (exception.HResult is DiskFull or HandleDiskFull)
+        {
+            throw new FiveMBackupFolderException("The drive is full.", exception);
         }
         catch (Exception exception) when (IsBackupFault(exception))
         {
@@ -285,5 +339,5 @@ public sealed class FiveMBackupStore(string directory, TimeProvider? timeProvide
 
     private sealed record ManifestItem(string Item, IReadOnlyList<ManifestFile> Files);
 
-    private sealed record ManifestFile(string Path, string Sha256);
+    private sealed record ManifestFile(string Path, string Sha256, bool IsReadOnly = false);
 }

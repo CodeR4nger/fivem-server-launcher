@@ -237,6 +237,10 @@ public sealed class FiveMDataViewModel : INotifyPropertyChanged
         {
             outcome = await work();
         }
+        catch (FiveMBackupFolderException)
+        {
+            outcome = () => _localizer.Get("FiveMDataBackupFolderFailed");
+        }
         catch (FiveMBackupException)
         {
             outcome = () => _localizer.Get(backupFailureKey);

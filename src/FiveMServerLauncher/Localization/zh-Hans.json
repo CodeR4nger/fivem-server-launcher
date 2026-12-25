@@ -211,5 +211,6 @@
   "FiveMDataRestorable": "可以恢复",
   "FiveMDataNotRestorable": "永久删除",
   "FiveMDataConfirmDeleted": "永久删除：\n{0}",
-  "FiveMDataConfirmBackedUp": "先备份，可以恢复：\n{0}"
+  "FiveMDataConfirmBackedUp": "先备份，可以恢复：\n{0}",
+  "FiveMDataBackupFolderFailed": "无法写入备份。未做任何更改。请检查启动器文件夹是否可写以及是否有可用空间。"
 }

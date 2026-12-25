@@ -211,5 +211,6 @@
   "FiveMDataRestorable": "Pode ser restaurado",
   "FiveMDataNotRestorable": "Excluído para sempre",
   "FiveMDataConfirmDeleted": "Excluídos para sempre:\n{0}",
-  "FiveMDataConfirmBackedUp": "Com backup, podem ser restaurados:\n{0}"
+  "FiveMDataConfirmBackedUp": "Com backup, podem ser restaurados:\n{0}",
+  "FiveMDataBackupFolderFailed": "Não foi possível gravar o backup. Nada foi alterado. Verifique se a pasta do launcher permite gravação e se há espaço livre."
 }

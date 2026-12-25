@@ -211,5 +211,6 @@
   "FiveMDataRestorable": "Wiederherstellbar",
   "FiveMDataNotRestorable": "Endgültig gelöscht",
   "FiveMDataConfirmDeleted": "Wird endgültig gelöscht:\n{0}",
-  "FiveMDataConfirmBackedUp": "Wird vorher gesichert, wiederherstellbar:\n{0}"
+  "FiveMDataConfirmBackedUp": "Wird vorher gesichert, wiederherstellbar:\n{0}",
+  "FiveMDataBackupFolderFailed": "Die Sicherung konnte nicht geschrieben werden. Es wurde nichts geändert. Prüfe, ob der Ordner des Launchers beschreibbar ist und genug Speicherplatz frei ist."
 }

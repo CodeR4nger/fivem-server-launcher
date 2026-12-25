@@ -211,5 +211,6 @@
   "FiveMDataRestorable": "Można przywrócić",
   "FiveMDataNotRestorable": "Usuwane na zawsze",
   "FiveMDataConfirmDeleted": "Usuwane na zawsze:\n{0}",
-  "FiveMDataConfirmBackedUp": "Z kopią zapasową, można przywrócić:\n{0}"
+  "FiveMDataConfirmBackedUp": "Z kopią zapasową, można przywrócić:\n{0}",
+  "FiveMDataBackupFolderFailed": "Nie udało się zapisać kopii zapasowej. Nic nie zmieniono. Sprawdź, czy w folderze launchera można zapisywać i czy jest wolne miejsce."
 }

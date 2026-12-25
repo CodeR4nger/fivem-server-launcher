@@ -308,6 +308,59 @@ public sealed class FiveMDataResetTests : IDisposable
     }
 
     [Fact]
+    public async Task Restore_WhenFiveMMakesTheFolderAgainMidway_ShouldReportItAndRestoreTheRest()
+    {
+        // Given — kvs reappears the moment it is moved aside
+        var cleaner = Cleaner();
+        await cleaner.ClearAsync([FiveMDataOption.GraphicsSettings, FiveMDataOption.SavedServerData]);
+        var backup = Assert.Single(await cleaner.ListBackupsAsync());
+        _time.Advance(TimeSpan.FromMinutes(1));
+        Put(@"CitizenFX\kvs\000009.ldb", "newer");
+        var kvs = Path.Combine(_root, @"CitizenFX\kvs");
+        using var stop = new CancellationTokenSource();
+        var fiveM = Task.Factory.StartNew(
+            () =>
+            {
+                while (!stop.IsCancellationRequested && Directory.Exists(kvs))
+                {
+                }
+
+                Directory.CreateDirectory(kvs);
+            },
+            TaskCreationOptions.LongRunning);
+
+        // When
+        var result = await cleaner.RestoreAsync(
+            backup with { Options = [FiveMDataOption.SavedServerData, FiveMDataOption.GraphicsSettings] });
+        stop.Cancel();
+        await fiveM;
+
+        // Then — the race may also be lost by FiveM; either way nothing throws, the rest is
+        // restored, and what was replaced is in a backup
+        Assert.Contains(result.Incomplete.Count, new[] { 0, 1 });
+        Assert.Equal("<Settings/>", Files()[@"CitizenFX\gta5_settings.xml"]);
+        Assert.Contains(FiveMDataOption.SavedServerData, (await cleaner.ListBackupsAsync())[0].Options);
+        Assert.Equal(2, (await cleaner.ListBackupsAsync()).Count);
+    }
+
+    [Fact]
+    public async Task Clear_WhenTheConfigIsReadOnly_ShouldLeaveItAndNoTemporaryFile()
+    {
+        // Given — a player's way of locking the settings
+        var before = Files();
+        var config = Path.Combine(_root, @"CitizenFX\fivem.cfg");
+        File.SetAttributes(config, FileAttributes.ReadOnly);
+
+        // When
+        var result = await Cleaner().ClearAsync([FiveMDataOption.Keybinds]);
+
+        // Then
+        File.SetAttributes(config, FileAttributes.Normal);
+        Assert.Equal([FiveMDataOption.Keybinds], result.Incomplete);
+        Assert.Equal(before, Files());
+    }
+
+    [Fact]
     public async Task ListBackups_ShouldSkipOnesWithNothingThisVersionKnows()
     {
         // Given — a backup naming a cache and an unknown kind

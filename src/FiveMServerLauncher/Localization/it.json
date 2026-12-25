@@ -211,5 +211,6 @@
   "FiveMDataRestorable": "Ripristinabile",
   "FiveMDataNotRestorable": "Eliminato per sempre",
   "FiveMDataConfirmDeleted": "Eliminati per sempre:\n{0}",
-  "FiveMDataConfirmBackedUp": "Con backup, ripristinabili:\n{0}"
+  "FiveMDataConfirmBackedUp": "Con backup, ripristinabili:\n{0}",
+  "FiveMDataBackupFolderFailed": "Impossibile scrivere il backup. Non è cambiato nulla. Verifica che la cartella del launcher sia scrivibile e che ci sia spazio libero."
 }

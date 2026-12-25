@@ -4,7 +4,7 @@
 
 ### Added
 - **Clear FiveM data** — a new **FiveM data** tab in Settings shows how much space FiveM's caches, logs and crash reports take, and clears the ones you choose. The second client's data is listed apart. FiveM must be closed, and a cache you moved to another drive with a link is left alone.
-- **Reset FiveM with a way back** — the same tab resets keybinds, FiveM settings, graphics settings, in-game logins and saved server data (KVP), each on its own. They are backed up first beside the launcher, and **Restore** puts a backup back. The five newest are kept. Backups can contain your in-game logins, so do not share them.
+- **Reset FiveM with a way back** — the same tab resets keybinds, FiveM settings, graphics settings, in-game logins and saved server data (KVP), each on its own. They are backed up first beside the launcher, and **Restore** puts a backup back. The five newest are kept, and always the last one of each kind. Backups can contain your in-game logins, so do not share them.
 
 ## [1.4.1] (2026-12-24)
 

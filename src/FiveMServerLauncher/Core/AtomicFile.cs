@@ -24,15 +24,36 @@ public static class AtomicFile
         }
 
         var temp = $"{path}.tmp-{Guid.NewGuid():N}";
-        writeTemp(temp);
 
-        if (File.Exists(path))
+        try
         {
-            File.Replace(temp, path, null);
+            writeTemp(temp);
+
+            if (File.Exists(path))
+            {
+                File.Replace(temp, path, null);
+            }
+            else
+            {
+                File.Move(temp, path);
+            }
         }
-        else
+        catch
         {
-            File.Move(temp, path);
+            // The target refused it (read-only, in use): leave no stray file beside it.
+            TryDelete(temp);
+            throw;
+        }
+    }
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
         }
     }
 }

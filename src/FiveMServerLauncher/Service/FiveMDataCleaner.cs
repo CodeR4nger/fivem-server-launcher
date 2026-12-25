@@ -245,7 +245,7 @@ public sealed class FiveMDataCleaner(
         {
             if (replaced is not null)
             {
-                FileTree.Move(replaced, target);
+                TryMoveBack(replaced, target);
             }
 
             return false;
@@ -257,6 +257,19 @@ public sealed class FiveMDataCleaner(
         }
 
         return true;
+    }
+
+    // It fails when FiveM started this very moment and made its folder again. What was there is
+    // then in the backup taken just before.
+    private static void TryMoveBack(string replaced, string target)
+    {
+        try
+        {
+            FileTree.Move(replaced, target);
+        }
+        catch (Exception exception) when (FileTree.IsFault(exception))
+        {
+        }
     }
 
     /// <summary>Backs up what exists of the options; false when there was nothing to back up.</summary>

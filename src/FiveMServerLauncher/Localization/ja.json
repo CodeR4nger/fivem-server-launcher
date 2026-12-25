@@ -211,5 +211,6 @@
   "FiveMDataRestorable": "復元できます",
   "FiveMDataNotRestorable": "完全に削除されます",
   "FiveMDataConfirmDeleted": "完全に削除されるもの:\n{0}",
-  "FiveMDataConfirmBackedUp": "先にバックアップされ、復元できるもの:\n{0}"
+  "FiveMDataConfirmBackedUp": "先にバックアップされ、復元できるもの:\n{0}",
+  "FiveMDataBackupFolderFailed": "バックアップを書き込めませんでした。何も変更していません。ランチャーのフォルダーに書き込めるか、空き容量があるかを確認してください。"
 }

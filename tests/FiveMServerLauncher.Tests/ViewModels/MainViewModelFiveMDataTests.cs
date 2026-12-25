@@ -466,6 +466,35 @@ public partial class MainViewModelTests
         Assert.Contains("nothing was changed", vm.FiveMData.ResultText);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FiveMData_WhenTheBackupFolderCannotBeWritten_ShouldPointAtTheFolder(bool restoring)
+    {
+        // Given
+        var (vm, cleaner) = await OpenWithABackupAsync();
+        Row(vm, FiveMDataOption.Keybinds).IsSelected = true;
+        cleaner.Failure = new FiveMBackupFolderException("Simulated");
+
+        // When
+        if (restoring)
+        {
+            vm.RestoreFiveMDataCommand.Execute(vm.FiveMData.Backups[0]);
+        }
+        else
+        {
+            vm.ClearFiveMDataCommand.Execute(null);
+        }
+
+        vm.ConfirmCommand.Execute(null);
+        await WaitUntilAsync(() => !vm.IsBusy);
+
+        // Then — closing FiveM would not help
+        Assert.Contains("free space", vm.FiveMData.ResultText);
+        Assert.Contains("Nothing was changed", vm.FiveMData.ResultText);
+        Assert.DoesNotContain("RedM", vm.FiveMData.ResultText);
+    }
+
     [Fact]
     public async Task RestoreFiveMData_ShouldAskFirstThenRestoreThatBackup()
     {

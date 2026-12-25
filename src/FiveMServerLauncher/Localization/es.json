@@ -211,5 +211,6 @@
   "FiveMDataRestorable": "Se puede restaurar",
   "FiveMDataNotRestorable": "Se borra para siempre",
   "FiveMDataConfirmDeleted": "Se borra para siempre:\n{0}",
-  "FiveMDataConfirmBackedUp": "Con copia de seguridad, se puede restaurar:\n{0}"
+  "FiveMDataConfirmBackedUp": "Con copia de seguridad, se puede restaurar:\n{0}",
+  "FiveMDataBackupFolderFailed": "No se pudo escribir la copia de seguridad. No se cambió nada. Comprueba que se puede escribir en la carpeta del launcher y que hay espacio libre."
 }

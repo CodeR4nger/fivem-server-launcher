@@ -211,5 +211,6 @@
   "FiveMDataRestorable": "복원 가능",
   "FiveMDataNotRestorable": "영구 삭제",
   "FiveMDataConfirmDeleted": "영구 삭제되는 항목:\n{0}",
-  "FiveMDataConfirmBackedUp": "먼저 백업되어 복원 가능한 항목:\n{0}"
+  "FiveMDataConfirmBackedUp": "먼저 백업되어 복원 가능한 항목:\n{0}",
+  "FiveMDataBackupFolderFailed": "백업을 저장할 수 없습니다. 아무것도 변경되지 않았습니다. 런처 폴더에 쓸 수 있는지, 여유 공간이 있는지 확인하세요."
 }

@@ -211,5 +211,6 @@
   "FiveMDataRestorable": "Можно восстановить",
   "FiveMDataNotRestorable": "Удаляется навсегда",
   "FiveMDataConfirmDeleted": "Удаляется навсегда:\n{0}",
-  "FiveMDataConfirmBackedUp": "С резервной копией, можно восстановить:\n{0}"
+  "FiveMDataConfirmBackedUp": "С резервной копией, можно восстановить:\n{0}",
+  "FiveMDataBackupFolderFailed": "Не удалось записать резервную копию. Ничего не изменено. Проверьте, что папка лаунчера доступна для записи и на диске есть место."
 }

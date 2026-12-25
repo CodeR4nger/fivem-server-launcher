@@ -107,6 +107,70 @@ public sealed class FiveMBackupStoreTests : IDisposable
     }
 
     [Fact]
+    public void Create_ShouldNeverPruneTheLastBackupOfAnItem()
+    {
+        // Given — the only backup of one item, then many of another
+        var store = Store();
+        Put(@"config\fivem.cfg", [1]);
+        var only = store.Create([Source("Keybinds", "config")]);
+
+        // When
+        var others = Enumerable.Range(0, 7).Select(i => CreateOne(store, (byte)i)).ToList();
+
+        // Then
+        Assert.Equal([.. others.Skip(2).Reverse().Select(b => b.Path), only.Path], store.List().Select(b => b.Path));
+
+        // And a newer one of that item frees it
+        _time.Advance(TimeSpan.FromMinutes(1));
+        store.Create([Source("Keybinds", "config")]);
+        Assert.False(File.Exists(only.Path));
+    }
+
+    [Fact]
+    public void CreateThenExtract_ShouldKeepAReadOnlyFileReadOnly()
+    {
+        // Given — people lock their graphics settings this way
+        Put(@"graphics\gta5_settings.xml", [2]);
+        Put(@"graphics\other.xml", [3]);
+        var live = Path.Combine(Live, @"graphics\gta5_settings.xml");
+        File.SetAttributes(live, FileAttributes.ReadOnly);
+        var store = Store();
+
+        // When
+        store.Extract(store.Create([Source("Graphics", "graphics")]), "Graphics", Target);
+
+        // Then
+        var restored = new FileInfo(Path.Combine(Target, "gta5_settings.xml"));
+        Assert.True(restored.IsReadOnly);
+        Assert.False(new FileInfo(Path.Combine(Target, "other.xml")).IsReadOnly);
+        restored.IsReadOnly = false;
+        File.SetAttributes(live, FileAttributes.Normal);
+    }
+
+    [Fact]
+    public void List_ShouldRemoveWhatAnInterruptedBackupLeft()
+    {
+        // Given — one cut short long ago, one that may still be written, and a stranger's file
+        Directory.CreateDirectory(Backups);
+        var stale = Path.Combine(Backups, "2026-12-20 101112.zip.partial");
+        var fresh = Path.Combine(Backups, "2026-12-20 101113.zip.partial");
+        var stranger = Path.Combine(Backups, "film.zip.partial");
+        foreach (var file in new[] { stale, fresh, stranger })
+        {
+            File.WriteAllText(file, "half");
+        }
+
+        File.SetLastWriteTimeUtc(stale, DateTime.UtcNow.AddHours(-2));
+        File.SetLastWriteTimeUtc(stranger, DateTime.UtcNow.AddHours(-2));
+
+        // When
+        Store().List();
+
+        // Then
+        Assert.Equal([fresh, stranger], Directory.GetFiles(Backups).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public void Create_WhenToldToKeepAnOldOne_ShouldNotPruneIt()
     {
         // Given — five backups, the oldest about to be restored
@@ -148,7 +212,7 @@ public sealed class FiveMBackupStoreTests : IDisposable
         File.WriteAllText(Backups, "in the way");
 
         // When / Then
-        Assert.Throws<FiveMBackupException>(() => Store().Create([Source("Kvp", "kvs")]));
+        Assert.Throws<FiveMBackupFolderException>(() => Store().Create([Source("Kvp", "kvs")]));
     }
 
     [Fact]

@@ -211,5 +211,6 @@
   "FiveMDataRestorable": "Restaurable",
   "FiveMDataNotRestorable": "Supprimé définitivement",
   "FiveMDataConfirmDeleted": "Supprimé définitivement :\n{0}",
-  "FiveMDataConfirmBackedUp": "Sauvegardé d'abord, restaurable :\n{0}"
+  "FiveMDataConfirmBackedUp": "Sauvegardé d'abord, restaurable :\n{0}",
+  "FiveMDataBackupFolderFailed": "La sauvegarde n'a pas pu être écrite. Rien n'a été modifié. Vérifiez que le dossier du launcher est accessible en écriture et qu'il reste de l'espace libre."
 }
