@@ -95,3 +95,33 @@ and no trash folder was left. No backup was made, as designed: these options nee
 
 Found: with no backup yet the Backups section is hidden, so the tester could not tell where Restore
 would be.
+
+**Round 2, with the launcher itself (2026-12-25, test build of `c3c5e33`).**
+
+| Check | Result |
+| --- | --- |
+| F. Keybinds | PASS. The server's default keys worked in the game with `unbindall` left in place, so G is not needed |
+| P. Restore, keybinds | PASS. The user's keys came back in the game. On disk: the same 671 lines as the copy taken before all checks, and the 230 settings lines still there |
+
+The restore made its own safety backup first (3 keybinds, those FiveM had saved since the reset).
+
+**Round 3, with the launcher itself (2026-12-25).** FiveM settings and graphics settings together.
+
+| Check | Result |
+| --- | --- |
+| H. FiveM settings | PASS. 185 of the 230 saved options changed while reset, among them the custom crosshair, nickname, FPS counter and Discord presence, and the game-profile options (`profile_*`); the 671 keybinds stayed |
+| I. Graphics settings | PASS. FiveM created the file again by itself, with other values |
+| P. Restore, settings and graphics | PASS. The user saw everything come back; on disk all 230 options and the graphics file match the backup exactly |
+
+The option's description should name what people notice: crosshair, nickname, FPS counter.
+
+**Round 4, with the launcher itself (2026-12-25), partly done.** Browser data and KVP were cleared and
+restored without opening FiveM in between, so D and J still have no result in the game.
+
+| Check | Result |
+| --- | --- |
+| P. Restore, browser data and KVP | PASS on disk. All 1,365 browser files and 12 KVP files match an independent copy taken before |
+
+Found: clearing browser data also took the browser cache (1.35 GB), which a restore cannot bring back.
+Fixed: the cache now stays, on a clean and on a restore. D must be checked with the cache kept, a
+state no earlier check covered.

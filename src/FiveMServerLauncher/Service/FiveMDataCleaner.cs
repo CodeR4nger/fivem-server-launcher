@@ -140,11 +140,47 @@ public sealed class FiveMDataCleaner(
 
         foreach (var path in layout.PathsOf(option))
         {
-            isComplete &= !FileTree.Exists(path)
-                          || (TryMoveAside(path, layout) is { } moved && FileTree.TryDelete(moved, freed));
+            // Listed before the move: they are found by looking at the folder.
+            var caches = layout.CachesInside(option);
+
+            if (!FileTree.Exists(path))
+            {
+                continue;
+            }
+
+            if (TryMoveAside(path, layout) is not { } moved)
+            {
+                isComplete = false;
+                continue;
+            }
+
+            KeepCaches(caches, moved, path);
+            isComplete &= FileTree.TryDelete(moved, freed);
         }
 
         return isComplete;
+    }
+
+    // The browser's cache is an option of its own, so it goes back when its folder is cleared or
+    // replaced. Best effort: a cache that cannot be moved is only downloaded again.
+    private static void KeepCaches(IReadOnlyList<string> caches, string movedFolder, string folder)
+    {
+        foreach (var cache in caches)
+        {
+            var moved = Path.Combine(movedFolder, Path.GetRelativePath(folder, cache));
+
+            try
+            {
+                if (Directory.Exists(moved))
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(cache)!);
+                    Directory.Move(moved, cache);
+                }
+            }
+            catch (Exception exception) when (FileTree.IsFault(exception))
+            {
+            }
+        }
     }
 
     private RestoreResult Restore(FiveMDataBackup backup, FiveMDataLayout layout)
@@ -193,6 +229,7 @@ public sealed class FiveMDataCleaner(
         var source = option == FiveMDataOption.GraphicsSettings
             ? Path.Combine(unpacked, Path.GetFileName(target))
             : unpacked;
+        var caches = layout.CachesInside(option);
         string? replaced = null;
 
         if (FileTree.Exists(target) && (replaced = TryMoveAside(target, layout)) is null)
@@ -203,7 +240,6 @@ public sealed class FiveMDataCleaner(
         try
         {
             FileTree.Move(source, target);
-            return true;
         }
         catch (Exception exception) when (FileTree.IsFault(exception))
         {
@@ -214,6 +250,13 @@ public sealed class FiveMDataCleaner(
 
             return false;
         }
+
+        if (replaced is not null)
+        {
+            KeepCaches(caches, replaced, target);
+        }
+
+        return true;
     }
 
     /// <summary>Backs up what exists of the options; false when there was nothing to back up.</summary>

@@ -57,8 +57,8 @@ internal sealed class FiveMDataLayout(string data, string roaming)
     };
 
     /// <summary>
-    /// What an option is measured and backed up without: the browser's cache is an option of its
-    /// own, and there is no point in keeping a copy of it.
+    /// What an option leaves alone although it is inside its folder: the browser's cache is an
+    /// option of its own.
     /// </summary>
     public IReadOnlyList<string> CachesInside(FiveMDataOption option) => option switch
     {

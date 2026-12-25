@@ -61,7 +61,6 @@ public sealed class FiveMDataResetTests : IDisposable
     }
 
     [Theory]
-    [InlineData(FiveMDataOption.BrowserData, @"FiveM.app\data\nui-storage\")]
     [InlineData(FiveMDataOption.SavedServerData, @"CitizenFX\kvs\")]
     [InlineData(FiveMDataOption.GraphicsSettings, @"CitizenFX\gta5_settings.xml")]
     [InlineData(FiveMDataOption.SecondClientBrowserData, @"FiveM.app\data\nui-storage-cl2\")]
@@ -78,6 +77,56 @@ public sealed class FiveMDataResetTests : IDisposable
         Assert.True(result.IsBackedUp);
         Assert.Empty(result.Incomplete);
         Assert.Equal(expected, Files());
+    }
+
+    [Fact]
+    public async Task Clear_BrowserData_ShouldKeepTheBrowserCache()
+    {
+        // Given — the cache is an option of its own
+        var before = Files();
+
+        // When
+        var result = await Cleaner().ClearAsync([FiveMDataOption.BrowserData]);
+
+        // Then
+        Assert.Empty(result.Incomplete);
+        Assert.Equal(10, result.BytesFreed);
+        Assert.Equal(
+            before.Where(file => !IsBrowserFile(file.Key) || IsCacheFile(file.Key)).ToDictionary(),
+            Files());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Clear_BrowserDataAndCache_ShouldRemoveBothInAnyOrder(bool dataFirst)
+    {
+        // Given
+        FiveMDataOption[] options = [FiveMDataOption.BrowserCache, FiveMDataOption.BrowserData];
+
+        // When
+        await Cleaner().ClearAsync(dataFirst ? options.Reverse().ToArray() : options);
+
+        // Then
+        Assert.DoesNotContain(Files().Keys, IsBrowserFile);
+    }
+
+    [Fact]
+    public async Task Restore_BrowserData_ShouldKeepTheCacheMadeSince()
+    {
+        // Given — FiveM made a new login and new cache after the reset
+        var before = Files();
+        var cleaner = Cleaner();
+        await cleaner.ClearAsync([FiveMDataOption.BrowserData]);
+        Put(@"FiveM.app\data\nui-storage\Local State", "newer state");
+        Put(@"FiveM.app\data\nui-storage\context-server_99\Cache\f_9", "newer page");
+
+        // When
+        await cleaner.RestoreAsync((await cleaner.ListBackupsAsync())[0]);
+
+        // Then
+        before[@"FiveM.app\data\nui-storage\context-server_99\Cache\f_9"] = "newer page";
+        Assert.Equal(before, Files());
     }
 
     [Theory]
@@ -271,6 +320,10 @@ public sealed class FiveMDataResetTests : IDisposable
         // When / Then
         Assert.Empty(await Cleaner().ListBackupsAsync());
     }
+
+    private static bool IsBrowserFile(string file) => file.StartsWith(@"FiveM.app\data\nui-storage\", StringComparison.Ordinal);
+
+    private static bool IsCacheFile(string file) => file.Contains(@"\Cache\") || file.Contains(@"\Code Cache\");
 
     private FiveMDataCleaner Cleaner() =>
         new(

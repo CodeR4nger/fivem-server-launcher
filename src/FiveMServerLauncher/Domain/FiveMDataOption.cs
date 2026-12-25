@@ -22,7 +22,7 @@ public enum FiveMDataOption
     /// <summary>Crash dumps and their reports; both clients write here.</summary>
     CrashReports,
 
-    /// <summary>The in-game browser's logins, cookies and saved page data. Its cache goes too.</summary>
+    /// <summary>The in-game browser's logins, cookies and saved page data, without its cache.</summary>
     BrowserData,
 
     /// <summary>Keys bound to server commands; a server's own defaults apply again without them.</summary>

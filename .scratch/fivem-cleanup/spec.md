@@ -29,7 +29,7 @@ or to `%appdata%\CitizenFX`. Sizes are from one real install, 2026-12-24.
 | 1 | Server cache | `data\server-cache`, `data\server-cache-priv` | 33.3 GB | Servers download their files again | no |
 | 2 | FiveM cache | `data\cache` | 325 MB | Rebuilt by FiveM; next start is slower | no |
 | 3 | In-game browser cache | cache folders inside `data\nui-storage` (list below) | part of 1.4 GB | In-game pages load slower once | no |
-| 4 | In-game browser data | all of `data\nui-storage`, its cache included (the backup leaves the cache out) | part of 1.4 GB | Logins, cookies and settings of in-game pages | yes |
+| 4 | In-game browser data | `data\nui-storage` without the cache folders of option 3 | part of 1.4 GB | Logins, cookies and settings of in-game pages | yes |
 | 5 | Logs | `logs` | 87 MB | Old logs | no |
 | 6 | Crash reports | `crashes` | 94 MB | Reports needed when asking for support | no |
 | 7 | Keybinds | the `bind` and `rbind` lines of `fivem.cfg` | 671 lines | Custom keys for server commands; GTA's own controls stay | yes |
@@ -41,8 +41,9 @@ Shown in two groups: **Free up space** (1, 2, 3, 5, 6) and **Reset** (4, 7, 8, 9
 
 - The browser cache folders (3), at the profile root and inside each `context-*` and `Default`
   folder: `Cache`, `Code Cache`, `GPUCache`, `GrShaderCache`, `ShaderCache`,
-  `GraphiteDawnCache`, `component_crx_cache`. Option 4 removes the whole folder, as
-  the safety check does; its size is shown without the cache, so nothing is counted twice.
+  `GraphiteDawnCache`, `component_crx_cache`. Option 4 is everything else and
+  leaves those folders in place, on a clean and on a restore. (Changed 2026-12-25: it first took the
+  cache along, which surprised the tester.)
 - **Second client.** `-cl2` keeps its own server cache (`server-cache-cl2`,
   `server-cache-priv-cl2`: 112 MB), in-game browser profile (`nui-storage-cl2`: 496 MB) and KVP
   (`kvs_cl2`). Each is an option of its own, in a **Second client** group shown only when any of
