@@ -206,5 +206,6 @@
   "FiveMDataRestoring": "Restaurando...",
   "FiveMDataRestored": "Copia restaurada",
   "FiveMDataRestoredPartly": "Copia restaurada, excepto: {0}",
-  "FiveMDataRestoreFailed": "No se pudo restaurar esta copia. No se cambió nada."
+  "FiveMDataRestoreFailed": "No se pudo restaurar esta copia. No se cambió nada.",
+  "FiveMDataNoBackups": "Aún no hay copias. Se crea una cuando borras algo de Restablecer, y aquí puedes restaurarla."
 }

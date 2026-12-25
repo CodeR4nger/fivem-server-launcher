@@ -350,6 +350,45 @@ public partial class MainViewModelTests
         Assert.False(actions);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FiveMDataBackups_ShouldAlwaysShowAndExplainAnEmptyList(bool hasBackup)
+    {
+        // Given / When
+        var (section, note, buttons) = RunOnSta(() =>
+        {
+            var cleaner = new FakeFiveMDataCleaner();
+
+            if (hasBackup)
+            {
+                cleaner.Backups.Add(FakeFiveMDataCleaner.FullBackup());
+            }
+
+            var (window, vm) = ShowSettings("en", dataCleaner: cleaner);
+
+            try
+            {
+                vm.SettingsTab = SettingsTab.FiveMData;
+                window.UpdateLayout();
+                var backups = (FrameworkElement)SettingsPage(window).FindName("FiveMDataBackups");
+                return (
+                    backups.IsVisible,
+                    ((FrameworkElement)SettingsPage(window).FindName("FiveMDataNoBackups")).IsVisible,
+                    Descendants<Button>(backups).Count());
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+        // Then
+        Assert.True(section);
+        Assert.Equal(!hasBackup, note);
+        Assert.Equal(hasBackup ? 1 : 0, buttons);
+    }
+
     [Fact]
     public void FiveMDataBackups_RestoreButton_ShouldAskAboutItsOwnBackup()
     {

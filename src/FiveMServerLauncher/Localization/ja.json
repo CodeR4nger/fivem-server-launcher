@@ -206,5 +206,6 @@
   "FiveMDataRestoring": "復元中...",
   "FiveMDataRestored": "バックアップを復元しました",
   "FiveMDataRestoredPartly": "バックアップを復元しました。復元できなかった項目: {0}",
-  "FiveMDataRestoreFailed": "このバックアップは復元できませんでした。何も変更していません。"
+  "FiveMDataRestoreFailed": "このバックアップは復元できませんでした。何も変更していません。",
+  "FiveMDataNoBackups": "バックアップはまだありません。「リセット」の項目を削除すると作成され、ここから復元できます。"
 }

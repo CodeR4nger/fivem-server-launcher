@@ -206,5 +206,6 @@
   "FiveMDataRestoring": "Przywracanie...",
   "FiveMDataRestored": "Przywrócono kopię zapasową",
   "FiveMDataRestoredPartly": "Przywrócono kopię zapasową oprócz: {0}",
-  "FiveMDataRestoreFailed": "Nie udało się przywrócić tej kopii. Nic nie zmieniono."
+  "FiveMDataRestoreFailed": "Nie udało się przywrócić tej kopii. Nic nie zmieniono.",
+  "FiveMDataNoBackups": "Brak kopii zapasowych. Powstanie, gdy usuniesz coś z sekcji Resetowanie; tutaj można ją przywrócić."
 }

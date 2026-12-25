@@ -428,37 +428,45 @@
                         </ItemsControl>
 
                         <StackPanel x:Name="FiveMDataBackups"
-                                    Style="{StaticResource SectionStyle}"
-                                    Visibility="{Binding FiveMData.HasBackups, Converter={StaticResource BoolToVisibility}}">
+                                    Style="{StaticResource SectionStyle}">
                             <TextBlock Text="{loc:Loc FiveMDataSectionBackups}" Style="{StaticResource PageSectionHeaderStyle}"/>
                             <Border Style="{StaticResource PageGroupStyle}">
-                                <ItemsControl ItemsSource="{Binding FiveMData.Backups}"
-                                              Focusable="False"
-                                              AlternationCount="{x:Static sys:Int32.MaxValue}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <StackPanel>
-                                                <Border x:Name="Separator" Style="{StaticResource RowSeparatorStyle}"/>
-                                                <HeaderedContentControl Style="{StaticResource PageRowStyle}"
-                                                                        Header="{Binding Title}"
-                                                                        Tag="{Binding Contents}">
-                                                    <Button Content="{loc:Loc FiveMDataRestore}"
-                                                            Style="{StaticResource SecondaryButtonStyle}"
-                                                            Command="{Binding DataContext.RestoreFiveMDataCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                            CommandParameter="{Binding}"
-                                                            AutomationProperties.Name="{Binding RestoreLabel}"
-                                                            MinHeight="36"
-                                                            Padding="18,0"/>
-                                                </HeaderedContentControl>
-                                            </StackPanel>
-                                            <DataTemplate.Triggers>
-                                                <Trigger Property="ItemsControl.AlternationIndex" Value="0">
-                                                    <Setter TargetName="Separator" Property="Visibility" Value="Collapsed"/>
-                                                </Trigger>
-                                            </DataTemplate.Triggers>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                <StackPanel>
+                                    <!-- Shown while empty too, so the way back is known before a reset -->
+                                    <TextBlock x:Name="FiveMDataNoBackups"
+                                               Text="{loc:Loc FiveMDataNoBackups}"
+                                               Style="{StaticResource CaptionTextStyle}"
+                                               TextWrapping="Wrap"
+                                               Margin="0,14"
+                                               Visibility="{Binding FiveMData.HasBackups, Converter={StaticResource InverseBoolToVisibility}}"/>
+                                    <ItemsControl ItemsSource="{Binding FiveMData.Backups}"
+                                                  Focusable="False"
+                                                  AlternationCount="{x:Static sys:Int32.MaxValue}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel>
+                                                    <Border x:Name="Separator" Style="{StaticResource RowSeparatorStyle}"/>
+                                                    <HeaderedContentControl Style="{StaticResource PageRowStyle}"
+                                                                            Header="{Binding Title}"
+                                                                            Tag="{Binding Contents}">
+                                                        <Button Content="{loc:Loc FiveMDataRestore}"
+                                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                                Command="{Binding DataContext.RestoreFiveMDataCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                CommandParameter="{Binding}"
+                                                                AutomationProperties.Name="{Binding RestoreLabel}"
+                                                                MinHeight="36"
+                                                                Padding="18,0"/>
+                                                    </HeaderedContentControl>
+                                                </StackPanel>
+                                                <DataTemplate.Triggers>
+                                                    <Trigger Property="ItemsControl.AlternationIndex" Value="0">
+                                                        <Setter TargetName="Separator" Property="Visibility" Value="Collapsed"/>
+                                                    </Trigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
                             </Border>
                         </StackPanel>
                     </StackPanel>

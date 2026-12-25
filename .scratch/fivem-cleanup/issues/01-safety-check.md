@@ -81,3 +81,17 @@ before its check passes. Extra checks for options that did not exist when the ta
 **From the source, still to confirm in the game.** F: default keys come back by themselves, so G is not
 needed. I: without `gta5_settings.xml` FiveM copies an existing GTA V settings file or uses defaults.
 J: RedM keeps its KVP in the same folder, so it is reset too.
+
+**Round 1, with the launcher itself (2026-12-25, test build of `a5d9a76`).** FiveM cache, logs and crash
+reports cleared together.
+
+| Check | Result |
+| --- | --- |
+| B again, by the launcher | PASS. FiveM started and joined; `data\cache` came back (100 MB) |
+| E. Logs, crashes | PASS. Both folders came back by themselves |
+
+Server cache, browser data, `game-storage` and KVP kept their size, the 671 keybinds are still there,
+and no trash folder was left. No backup was made, as designed: these options need none.
+
+Found: with no backup yet the Backups section is hidden, so the tester could not tell where Restore
+would be.

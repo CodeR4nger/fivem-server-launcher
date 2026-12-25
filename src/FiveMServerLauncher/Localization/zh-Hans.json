@@ -206,5 +206,6 @@
   "FiveMDataRestoring": "正在恢复...",
   "FiveMDataRestored": "备份已恢复",
   "FiveMDataRestoredPartly": "备份已恢复，以下除外：{0}",
-  "FiveMDataRestoreFailed": "无法恢复此备份。未做任何更改。"
+  "FiveMDataRestoreFailed": "无法恢复此备份。未做任何更改。",
+  "FiveMDataNoBackups": "暂无备份。清理“重置”中的内容时会创建备份，您可以在此处恢复。"
 }

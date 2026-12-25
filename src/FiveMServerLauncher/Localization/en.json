@@ -205,5 +205,6 @@
   "FiveMDataRestoring": "Restoring...",
   "FiveMDataRestored": "Backup restored",
   "FiveMDataRestoredPartly": "Backup restored, except: {0}",
-  "FiveMDataRestoreFailed": "This backup could not be restored. Nothing was changed."
+  "FiveMDataRestoreFailed": "This backup could not be restored. Nothing was changed.",
+  "FiveMDataNoBackups": "No backups yet. One is made when you clear something under Reset, and you can restore it here."
 }

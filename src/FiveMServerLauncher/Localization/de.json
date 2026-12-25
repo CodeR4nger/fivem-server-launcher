@@ -206,5 +206,6 @@
   "FiveMDataRestoring": "Wird wiederhergestellt...",
   "FiveMDataRestored": "Sicherung wiederhergestellt",
   "FiveMDataRestoredPartly": "Sicherung wiederhergestellt, außer: {0}",
-  "FiveMDataRestoreFailed": "Diese Sicherung konnte nicht wiederhergestellt werden. Es wurde nichts geändert."
+  "FiveMDataRestoreFailed": "Diese Sicherung konnte nicht wiederhergestellt werden. Es wurde nichts geändert.",
+  "FiveMDataNoBackups": "Noch keine Sicherungen. Beim Löschen von Daten unter „Zurücksetzen“ wird eine erstellt, die du hier wiederherstellen kannst."
 }

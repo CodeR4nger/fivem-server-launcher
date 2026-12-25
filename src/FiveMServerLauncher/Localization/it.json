@@ -206,5 +206,6 @@
   "FiveMDataRestoring": "Ripristino in corso...",
   "FiveMDataRestored": "Backup ripristinato",
   "FiveMDataRestoredPartly": "Backup ripristinato, tranne: {0}",
-  "FiveMDataRestoreFailed": "Impossibile ripristinare questo backup. Non è cambiato nulla."
+  "FiveMDataRestoreFailed": "Impossibile ripristinare questo backup. Non è cambiato nulla.",
+  "FiveMDataNoBackups": "Ancora nessun backup. Ne viene creato uno quando cancelli qualcosa in Ripristina; da qui puoi recuperarlo."
 }

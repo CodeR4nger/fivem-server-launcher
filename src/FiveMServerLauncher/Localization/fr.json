@@ -206,5 +206,6 @@
   "FiveMDataRestoring": "Restauration...",
   "FiveMDataRestored": "Sauvegarde restaurée",
   "FiveMDataRestoredPartly": "Sauvegarde restaurée, sauf : {0}",
-  "FiveMDataRestoreFailed": "Cette sauvegarde n'a pas pu être restaurée. Rien n'a été modifié."
+  "FiveMDataRestoreFailed": "Cette sauvegarde n'a pas pu être restaurée. Rien n'a été modifié.",
+  "FiveMDataNoBackups": "Aucune sauvegarde pour l'instant. Une sauvegarde est créée quand vous effacez un élément de Réinitialiser ; vous pourrez la restaurer ici."
 }

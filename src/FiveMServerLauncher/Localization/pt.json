@@ -206,5 +206,6 @@
   "FiveMDataRestoring": "Restaurando...",
   "FiveMDataRestored": "Backup restaurado",
   "FiveMDataRestoredPartly": "Backup restaurado, exceto: {0}",
-  "FiveMDataRestoreFailed": "Não foi possível restaurar este backup. Nada foi alterado."
+  "FiveMDataRestoreFailed": "Não foi possível restaurar este backup. Nada foi alterado.",
+  "FiveMDataNoBackups": "Ainda não há backups. Um é criado quando você limpa algo em Redefinir, e você pode restaurá-lo aqui."
 }
