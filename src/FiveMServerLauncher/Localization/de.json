@@ -197,7 +197,7 @@
   "FiveMDataServerDataDescription": "Was Server auf diesem PC gespeichert haben, z. B. HUD-Layouts. RedM nutzt dieselben Daten.",
   "FiveMDataSecondBrowserData": "Daten des Spielbrowsers (zweiter Client)",
   "FiveMDataSecondServerData": "Gespeicherte Serverdaten (zweiter Client)",
-  "FiveMDataConfirmReset": "Diese Daten löschen?\n\n{0}\n\nCaches, Protokolle und Absturzberichte werden endgültig gelöscht. Alles andere wird vorher gesichert. Die Sicherung kann deine Anmeldungen enthalten, gib sie nicht weiter.",
+  "FiveMDataConfirmReset": "Diese Daten löschen?\n\n{0}\n\nDie Sicherung kann deine Anmeldungen enthalten, gib sie nicht weiter.",
   "FiveMDataBackupSaved": "Eine Sicherung wurde erstellt.",
   "FiveMDataBackupFailed": "Die Sicherung konnte nicht erstellt werden, daher wurde nichts geändert. Schließe FiveM und RedM und versuche es erneut.",
   "FiveMDataSectionBackups": "SICHERUNGEN",
@@ -207,5 +207,9 @@
   "FiveMDataRestored": "Sicherung wiederhergestellt",
   "FiveMDataRestoredPartly": "Sicherung wiederhergestellt, außer: {0}",
   "FiveMDataRestoreFailed": "Diese Sicherung konnte nicht wiederhergestellt werden. Es wurde nichts geändert.",
-  "FiveMDataNoBackups": "Noch keine Sicherungen. Beim Löschen von Daten unter „Zurücksetzen“ wird eine erstellt, die du hier wiederherstellen kannst."
+  "FiveMDataNoBackups": "Noch keine Sicherungen. Beim Löschen von Daten unter „Zurücksetzen“ wird eine erstellt, die du hier wiederherstellen kannst.",
+  "FiveMDataRestorable": "Wiederherstellbar",
+  "FiveMDataNotRestorable": "Endgültig gelöscht",
+  "FiveMDataConfirmDeleted": "Wird endgültig gelöscht:\n{0}",
+  "FiveMDataConfirmBackedUp": "Wird vorher gesichert, wiederherstellbar:\n{0}"
 }

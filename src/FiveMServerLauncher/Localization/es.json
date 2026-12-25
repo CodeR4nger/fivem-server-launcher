@@ -197,7 +197,7 @@
   "FiveMDataServerDataDescription": "Lo que los servidores guardaron en este PC, como la posición del HUD. RedM usa los mismos datos.",
   "FiveMDataSecondBrowserData": "Datos del navegador del juego (segundo cliente)",
   "FiveMDataSecondServerData": "Datos guardados de servidores (segundo cliente)",
-  "FiveMDataConfirmReset": "¿Borrar estos datos?\n\n{0}\n\nLas cachés, los registros y los informes de errores se borran definitivamente. Todo lo demás se respalda primero. La copia puede contener tus sesiones: no la compartas.",
+  "FiveMDataConfirmReset": "¿Borrar estos datos?\n\n{0}\n\nLa copia puede contener tus sesiones: no la compartas.",
   "FiveMDataBackupSaved": "Se guardó una copia de seguridad.",
   "FiveMDataBackupFailed": "No se pudo crear la copia de seguridad, así que no se cambió nada. Cierra FiveM y RedM e inténtalo de nuevo.",
   "FiveMDataSectionBackups": "COPIAS DE SEGURIDAD",
@@ -207,5 +207,9 @@
   "FiveMDataRestored": "Copia restaurada",
   "FiveMDataRestoredPartly": "Copia restaurada, excepto: {0}",
   "FiveMDataRestoreFailed": "No se pudo restaurar esta copia. No se cambió nada.",
-  "FiveMDataNoBackups": "Aún no hay copias. Se crea una cuando borras algo de Restablecer, y aquí puedes restaurarla."
+  "FiveMDataNoBackups": "Aún no hay copias. Se crea una cuando borras algo de Restablecer, y aquí puedes restaurarla.",
+  "FiveMDataRestorable": "Se puede restaurar",
+  "FiveMDataNotRestorable": "Se borra para siempre",
+  "FiveMDataConfirmDeleted": "Se borra para siempre:\n{0}",
+  "FiveMDataConfirmBackedUp": "Con copia de seguridad, se puede restaurar:\n{0}"
 }

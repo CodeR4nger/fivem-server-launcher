@@ -59,6 +59,10 @@ public sealed class FiveMDataRow : INotifyPropertyChanged
         _ => throw new InvalidOperationException($"No description for {Option}")
     });
 
+    /// <summary>Whether a backup is made first or it is gone for good.</summary>
+    public string RestoreNote => _localizer.Get(
+        Option.NeedsBackup() ? "FiveMDataRestorable" : "FiveMDataNotRestorable");
+
     /// <summary>Null while it is being measured.</summary>
     public long? Bytes
     {

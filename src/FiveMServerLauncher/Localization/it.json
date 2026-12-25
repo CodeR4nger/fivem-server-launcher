@@ -197,7 +197,7 @@
   "FiveMDataServerDataDescription": "Ciò che i server hanno salvato su questo PC, come la disposizione dell'HUD. RedM usa gli stessi dati.",
   "FiveMDataSecondBrowserData": "Dati del browser di gioco (secondo client)",
   "FiveMDataSecondServerData": "Dati salvati dei server (secondo client)",
-  "FiveMDataConfirmReset": "Cancellare questi dati?\n\n{0}\n\nCache, log e segnalazioni di arresto vengono eliminati definitivamente. Di tutto il resto viene prima creato un backup. Il backup può contenere i tuoi accessi: non condividerlo.",
+  "FiveMDataConfirmReset": "Cancellare questi dati?\n\n{0}\n\nIl backup può contenere i tuoi accessi: non condividerlo.",
   "FiveMDataBackupSaved": "È stato salvato un backup.",
   "FiveMDataBackupFailed": "Impossibile creare il backup, quindi non è cambiato nulla. Chiudi FiveM e RedM e riprova.",
   "FiveMDataSectionBackups": "BACKUP",
@@ -207,5 +207,9 @@
   "FiveMDataRestored": "Backup ripristinato",
   "FiveMDataRestoredPartly": "Backup ripristinato, tranne: {0}",
   "FiveMDataRestoreFailed": "Impossibile ripristinare questo backup. Non è cambiato nulla.",
-  "FiveMDataNoBackups": "Ancora nessun backup. Ne viene creato uno quando cancelli qualcosa in Ripristina; da qui puoi recuperarlo."
+  "FiveMDataNoBackups": "Ancora nessun backup. Ne viene creato uno quando cancelli qualcosa in Ripristina; da qui puoi recuperarlo.",
+  "FiveMDataRestorable": "Ripristinabile",
+  "FiveMDataNotRestorable": "Eliminato per sempre",
+  "FiveMDataConfirmDeleted": "Eliminati per sempre:\n{0}",
+  "FiveMDataConfirmBackedUp": "Con backup, ripristinabili:\n{0}"
 }

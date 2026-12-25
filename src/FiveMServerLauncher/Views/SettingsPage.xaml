@@ -391,7 +391,8 @@
                                                                       IsEnabled="{Binding CanSelect}"
                                                                       Margin="0,14"
                                                                       AutomationProperties.Name="{Binding Name}"
-                                                                      AutomationProperties.HelpText="{Binding Description}">
+                                                                      AutomationProperties.HelpText="{Binding Description}"
+                                                                      AutomationProperties.ItemStatus="{Binding RestoreNote}">
                                                                 <Grid Margin="8,0,0,0">
                                                                     <Grid.ColumnDefinitions>
                                                                         <ColumnDefinition Width="*"/>
@@ -406,10 +407,15 @@
                                                                                    TextWrapping="Wrap"
                                                                                    Margin="0,2,0,0"/>
                                                                     </StackPanel>
-                                                                    <TextBlock Grid.Column="1"
-                                                                               Text="{Binding SizeText}"
-                                                                               Style="{StaticResource BodyTextStyle}"
-                                                                               VerticalAlignment="Center"/>
+                                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                                        <TextBlock Text="{Binding SizeText}"
+                                                                                   Style="{StaticResource BodyTextStyle}"
+                                                                                   HorizontalAlignment="Right"/>
+                                                                        <TextBlock Text="{Binding RestoreNote}"
+                                                                                   Style="{StaticResource CaptionTextStyle}"
+                                                                                   HorizontalAlignment="Right"
+                                                                                   Margin="0,2,0,0"/>
+                                                                    </StackPanel>
                                                                 </Grid>
                                                             </CheckBox>
                                                         </StackPanel>

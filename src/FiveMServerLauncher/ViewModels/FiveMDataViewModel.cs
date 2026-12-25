@@ -94,10 +94,35 @@ public sealed class FiveMDataViewModel : INotifyPropertyChanged
         ? _localizer.Format("FiveMDataClearSize", Size(SelectedRows.Sum(row => row.Bytes ?? 0)))
         : _localizer.Get("FiveMDataClear");
 
-    /// <summary>The question asked before clearing: every selected kind with its size.</summary>
-    public string ConfirmationText => _localizer.Format(
-        IsResetSelected ? "FiveMDataConfirmReset" : "FiveMDataConfirm",
-        Bullets(SelectedRows.Select(row => $"{row.Name} ({row.SizeText})")));
+    /// <summary>
+    /// The question asked before clearing: every selected kind with its size, what is gone for
+    /// good apart from what is backed up.
+    /// </summary>
+    public string ConfirmationText
+    {
+        get
+        {
+            var deleted = Sized(SelectedRows.Where(row => !row.Option.NeedsBackup()));
+            var backedUp = Sized(SelectedRows.Where(row => row.Option.NeedsBackup()));
+
+            if (backedUp.Length == 0)
+            {
+                return _localizer.Format("FiveMDataConfirm", deleted);
+            }
+
+            var parts = _localizer.Format("FiveMDataConfirmBackedUp", backedUp);
+
+            if (deleted.Length > 0)
+            {
+                parts = _localizer.Format("FiveMDataConfirmDeleted", deleted) + "\n\n" + parts;
+            }
+
+            return _localizer.Format("FiveMDataConfirmReset", parts);
+        }
+    }
+
+    private static string Sized(IEnumerable<FiveMDataRow> rows) =>
+        Bullets(rows.Select(row => $"{row.Name} ({row.SizeText})"));
 
     public string RestoreConfirmationText(FiveMDataBackupRow row) =>
         _localizer.Format("FiveMDataConfirmRestore", row.Title, Bullets(row.Names));

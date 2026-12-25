@@ -197,7 +197,7 @@
   "FiveMDataServerDataDescription": "To, co serwery zapisały na tym komputerze, np. układ HUD. RedM używa tych samych danych.",
   "FiveMDataSecondBrowserData": "Dane przeglądarki w grze (drugi klient)",
   "FiveMDataSecondServerData": "Zapisane dane serwerów (drugi klient)",
-  "FiveMDataConfirmReset": "Usunąć te dane?\n\n{0}\n\nPamięć podręczna, dzienniki i raporty o awariach zostaną trwale usunięte. Reszta trafi najpierw do kopii zapasowej. Kopia może zawierać Twoje logowania, więc jej nie udostępniaj.",
+  "FiveMDataConfirmReset": "Usunąć te dane?\n\n{0}\n\nKopia może zawierać Twoje logowania, więc jej nie udostępniaj.",
   "FiveMDataBackupSaved": "Zapisano kopię zapasową.",
   "FiveMDataBackupFailed": "Nie udało się utworzyć kopii zapasowej, więc nic nie zmieniono. Zamknij FiveM i RedM i spróbuj ponownie.",
   "FiveMDataSectionBackups": "KOPIE ZAPASOWE",
@@ -207,5 +207,9 @@
   "FiveMDataRestored": "Przywrócono kopię zapasową",
   "FiveMDataRestoredPartly": "Przywrócono kopię zapasową oprócz: {0}",
   "FiveMDataRestoreFailed": "Nie udało się przywrócić tej kopii. Nic nie zmieniono.",
-  "FiveMDataNoBackups": "Brak kopii zapasowych. Powstanie, gdy usuniesz coś z sekcji Resetowanie; tutaj można ją przywrócić."
+  "FiveMDataNoBackups": "Brak kopii zapasowych. Powstanie, gdy usuniesz coś z sekcji Resetowanie; tutaj można ją przywrócić.",
+  "FiveMDataRestorable": "Można przywrócić",
+  "FiveMDataNotRestorable": "Usuwane na zawsze",
+  "FiveMDataConfirmDeleted": "Usuwane na zawsze:\n{0}",
+  "FiveMDataConfirmBackedUp": "Z kopią zapasową, można przywrócić:\n{0}"
 }

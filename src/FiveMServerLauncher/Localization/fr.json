@@ -197,7 +197,7 @@
   "FiveMDataServerDataDescription": "Ce que les serveurs ont enregistré sur ce PC, comme la disposition du HUD. RedM utilise les mêmes données.",
   "FiveMDataSecondBrowserData": "Données du navigateur en jeu (second client)",
   "FiveMDataSecondServerData": "Données de serveurs (second client)",
-  "FiveMDataConfirmReset": "Effacer ces données ?\n\n{0}\n\nLes caches, journaux et rapports de plantage sont supprimés définitivement. Tout le reste est d'abord sauvegardé. La sauvegarde peut contenir vos connexions : ne la partagez pas.",
+  "FiveMDataConfirmReset": "Effacer ces données ?\n\n{0}\n\nLa sauvegarde peut contenir vos connexions : ne la partagez pas.",
   "FiveMDataBackupSaved": "Une sauvegarde a été enregistrée.",
   "FiveMDataBackupFailed": "La sauvegarde n'a pas pu être créée, rien n'a donc été modifié. Fermez FiveM et RedM, puis réessayez.",
   "FiveMDataSectionBackups": "SAUVEGARDES",
@@ -207,5 +207,9 @@
   "FiveMDataRestored": "Sauvegarde restaurée",
   "FiveMDataRestoredPartly": "Sauvegarde restaurée, sauf : {0}",
   "FiveMDataRestoreFailed": "Cette sauvegarde n'a pas pu être restaurée. Rien n'a été modifié.",
-  "FiveMDataNoBackups": "Aucune sauvegarde pour l'instant. Une sauvegarde est créée quand vous effacez un élément de Réinitialiser ; vous pourrez la restaurer ici."
+  "FiveMDataNoBackups": "Aucune sauvegarde pour l'instant. Une sauvegarde est créée quand vous effacez un élément de Réinitialiser ; vous pourrez la restaurer ici.",
+  "FiveMDataRestorable": "Restaurable",
+  "FiveMDataNotRestorable": "Supprimé définitivement",
+  "FiveMDataConfirmDeleted": "Supprimé définitivement :\n{0}",
+  "FiveMDataConfirmBackedUp": "Sauvegardé d'abord, restaurable :\n{0}"
 }

@@ -197,7 +197,7 @@
   "FiveMDataServerDataDescription": "HUD 배치 등 서버가 이 PC에 저장한 내용입니다. RedM도 같은 데이터를 사용합니다.",
   "FiveMDataSecondBrowserData": "게임 내 브라우저 데이터 (두 번째 클라이언트)",
   "FiveMDataSecondServerData": "저장된 서버 데이터 (두 번째 클라이언트)",
-  "FiveMDataConfirmReset": "이 데이터를 삭제할까요?\n\n{0}\n\n캐시, 로그, 충돌 보고서는 영구적으로 삭제됩니다. 나머지는 먼저 백업됩니다. 백업에 로그인 정보가 포함될 수 있으니 공유하지 마세요.",
+  "FiveMDataConfirmReset": "이 데이터를 삭제할까요?\n\n{0}\n\n백업에 로그인 정보가 포함될 수 있으니 공유하지 마세요.",
   "FiveMDataBackupSaved": "백업이 저장되었습니다.",
   "FiveMDataBackupFailed": "백업을 만들 수 없어 아무것도 변경하지 않았습니다. FiveM과 RedM을 종료하고 다시 시도하세요.",
   "FiveMDataSectionBackups": "백업",
@@ -207,5 +207,9 @@
   "FiveMDataRestored": "백업이 복원되었습니다",
   "FiveMDataRestoredPartly": "백업이 복원되었습니다. 제외된 항목: {0}",
   "FiveMDataRestoreFailed": "이 백업을 복원할 수 없습니다. 아무것도 변경되지 않았습니다.",
-  "FiveMDataNoBackups": "아직 백업이 없습니다. 초기화 항목을 삭제하면 백업이 만들어지며 여기에서 복원할 수 있습니다."
+  "FiveMDataNoBackups": "아직 백업이 없습니다. 초기화 항목을 삭제하면 백업이 만들어지며 여기에서 복원할 수 있습니다.",
+  "FiveMDataRestorable": "복원 가능",
+  "FiveMDataNotRestorable": "영구 삭제",
+  "FiveMDataConfirmDeleted": "영구 삭제되는 항목:\n{0}",
+  "FiveMDataConfirmBackedUp": "먼저 백업되어 복원 가능한 항목:\n{0}"
 }

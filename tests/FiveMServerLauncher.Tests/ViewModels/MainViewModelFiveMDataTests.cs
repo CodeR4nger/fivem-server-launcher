@@ -361,7 +361,7 @@ public partial class MainViewModelTests
 
         // Then
         Assert.False(vm.IsConfirmDestructive);
-        Assert.DoesNotContain("backed up", vm.ConfirmText);
+        Assert.DoesNotContain("acked up", vm.ConfirmText);
     }
 
     [Theory]
@@ -379,8 +379,54 @@ public partial class MainViewModelTests
 
         // Then
         Assert.True(vm.IsConfirmDestructive);
-        Assert.Contains("backed up first", vm.ConfirmText);
+        Assert.Contains("Backed up first", vm.ConfirmText);
         Assert.Contains("do not share it", vm.ConfirmText);
+    }
+
+    [Fact]
+    public async Task FiveMDataRows_ShouldSayWhetherTheyCanBeRestored()
+    {
+        // When
+        var vm = await OpenFiveMDataAsync(new FakeFiveMDataCleaner());
+
+        // Then — the second client's group mixes both kinds
+        Assert.All(vm.FiveMData.Rows, row => Assert.Equal(
+            row.Option.NeedsBackup() ? "Can be restored" : "Deleted for good",
+            row.RestoreNote));
+    }
+
+    [Fact]
+    public async Task ClearFiveMData_MixingBothKinds_ShouldListThemApart()
+    {
+        // Given
+        var vm = await OpenFiveMDataAsync(new FakeFiveMDataCleaner());
+        Row(vm, FiveMDataOption.SecondClientServerCache).IsSelected = true;
+        Row(vm, FiveMDataOption.SecondClientSavedServerData).IsSelected = true;
+
+        // When
+        vm.ClearFiveMDataCommand.Execute(null);
+
+        // Then
+        var lines = vm.ConfirmText.ReplaceLineEndings("\n").Split('\n');
+        Assert.Equal("• Server cache (second client) (2 MB)", lines[Array.IndexOf(lines, "Deleted for good:") + 1]);
+        Assert.Equal(
+            "• Saved server data (second client) (1 KB)",
+            lines[Array.IndexOf(lines, "Backed up first, can be restored:") + 1]);
+    }
+
+    [Fact]
+    public async Task ClearFiveMData_OnlyResets_ShouldNotMentionDeletingForGood()
+    {
+        // Given
+        var vm = await OpenFiveMDataAsync(new FakeFiveMDataCleaner());
+        Row(vm, FiveMDataOption.Keybinds).IsSelected = true;
+
+        // When
+        vm.ClearFiveMDataCommand.Execute(null);
+
+        // Then
+        Assert.DoesNotContain("for good", vm.ConfirmText);
+        Assert.Contains("• Keybinds (1 KB)", vm.ConfirmText);
     }
 
     [Fact]

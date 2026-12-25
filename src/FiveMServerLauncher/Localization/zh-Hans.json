@@ -197,7 +197,7 @@
   "FiveMDataServerDataDescription": "服务器保存在此电脑上的内容，例如 HUD 布局。RedM 使用相同的数据。",
   "FiveMDataSecondBrowserData": "游戏内浏览器数据（第二个客户端）",
   "FiveMDataSecondServerData": "服务器保存的数据（第二个客户端）",
-  "FiveMDataConfirmReset": "清除这些数据？\n\n{0}\n\n缓存、日志和崩溃报告将被永久删除。其他内容会先备份。备份可能包含您的登录信息，请勿分享。",
+  "FiveMDataConfirmReset": "清除这些数据？\n\n{0}\n\n备份可能包含您的登录信息，请勿分享。",
   "FiveMDataBackupSaved": "已保存备份。",
   "FiveMDataBackupFailed": "无法创建备份，因此未做任何更改。请关闭 FiveM 和 RedM 后重试。",
   "FiveMDataSectionBackups": "备份",
@@ -207,5 +207,9 @@
   "FiveMDataRestored": "备份已恢复",
   "FiveMDataRestoredPartly": "备份已恢复，以下除外：{0}",
   "FiveMDataRestoreFailed": "无法恢复此备份。未做任何更改。",
-  "FiveMDataNoBackups": "暂无备份。清理“重置”中的内容时会创建备份，您可以在此处恢复。"
+  "FiveMDataNoBackups": "暂无备份。清理“重置”中的内容时会创建备份，您可以在此处恢复。",
+  "FiveMDataRestorable": "可以恢复",
+  "FiveMDataNotRestorable": "永久删除",
+  "FiveMDataConfirmDeleted": "永久删除：\n{0}",
+  "FiveMDataConfirmBackedUp": "先备份，可以恢复：\n{0}"
 }

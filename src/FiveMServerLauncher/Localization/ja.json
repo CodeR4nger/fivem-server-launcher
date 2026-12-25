@@ -197,7 +197,7 @@
   "FiveMDataServerDataDescription": "HUD の配置など、サーバーがこの PC に保存した内容です。RedM も同じデータを使用します。",
   "FiveMDataSecondBrowserData": "ゲーム内ブラウザのデータ (2つ目のクライアント)",
   "FiveMDataSecondServerData": "サーバーの保存データ (2つ目のクライアント)",
-  "FiveMDataConfirmReset": "これらのデータを削除しますか？\n\n{0}\n\nキャッシュ、ログ、クラッシュレポートは完全に削除されます。それ以外は先にバックアップされます。バックアップにはログイン情報が含まれる場合があるため、共有しないでください。",
+  "FiveMDataConfirmReset": "これらのデータを削除しますか？\n\n{0}\n\nバックアップにはログイン情報が含まれる場合があるため、共有しないでください。",
   "FiveMDataBackupSaved": "バックアップを保存しました。",
   "FiveMDataBackupFailed": "バックアップを作成できなかったため、何も変更していません。FiveM と RedM を終了して、もう一度お試しください。",
   "FiveMDataSectionBackups": "バックアップ",
@@ -207,5 +207,9 @@
   "FiveMDataRestored": "バックアップを復元しました",
   "FiveMDataRestoredPartly": "バックアップを復元しました。復元できなかった項目: {0}",
   "FiveMDataRestoreFailed": "このバックアップは復元できませんでした。何も変更していません。",
-  "FiveMDataNoBackups": "バックアップはまだありません。「リセット」の項目を削除すると作成され、ここから復元できます。"
+  "FiveMDataNoBackups": "バックアップはまだありません。「リセット」の項目を削除すると作成され、ここから復元できます。",
+  "FiveMDataRestorable": "復元できます",
+  "FiveMDataNotRestorable": "完全に削除されます",
+  "FiveMDataConfirmDeleted": "完全に削除されるもの:\n{0}",
+  "FiveMDataConfirmBackedUp": "先にバックアップされ、復元できるもの:\n{0}"
 }

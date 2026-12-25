@@ -125,3 +125,26 @@ restored without opening FiveM in between, so D and J still have no result in th
 Found: clearing browser data also took the browser cache (1.35 GB), which a restore cannot bring back.
 Fixed: the cache now stays, on a clean and on a restore. D must be checked with the cache kept, a
 state no earlier check covered.
+
+**Round 4 in the game (2026-12-25, test build of `d4e7795`).** Browser data and KVP cleared together,
+with the browser cache kept.
+
+| Check | Result |
+| --- | --- |
+| D. Browser data | PASS. FiveM started and joined with a fresh profile beside the kept cache folders. What the user lost meanwhile was not reported |
+| J. KVP | PASS. FiveM started and joined; it made a new KVP database |
+| P. Restore, browser data and KVP | PASS. The user saw everything come back. FiveM ran again after the restore, so 47 of 1,377 files differ from the backup: logs, cookies, databases and small GPU cache indexes it rewrites or rotates at every start |
+
+The cache folder made while the data was reset survived the restore, as intended.
+
+**Round 5, second client (2026-12-25), not finished.** All four options were cleared and the backup
+restored. The user thinks not everything came back, without naming what.
+
+| Check | Result |
+| --- | --- |
+| P. Restore, second client | PASS on disk. The backup held all 765 original files, byte for byte. After the restore none is missing; 725 are identical and the 40 others are files FiveM rewrites at every start |
+| L, M, N, O | OPEN. The second client started, but nothing shows it joined a server: its server cache is still empty and its restored KVP and per-server page data were never touched |
+
+The user meant the two caches, which are not in a backup by design. Found: the tab did not say which
+options can be restored. Fixed: every row says "Can be restored" or "Deleted for good", and the
+confirmation lists the two kinds apart.

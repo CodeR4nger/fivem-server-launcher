@@ -196,7 +196,7 @@
   "FiveMDataServerDataDescription": "What servers saved on this PC, such as HUD layouts. RedM uses the same data.",
   "FiveMDataSecondBrowserData": "In-game browser data (second client)",
   "FiveMDataSecondServerData": "Saved server data (second client)",
-  "FiveMDataConfirmReset": "Clear this data?\n\n{0}\n\nCaches, logs and crash reports are deleted for good. Everything else is backed up first. The backup can contain your logins, so do not share it.",
+  "FiveMDataConfirmReset": "Clear this data?\n\n{0}\n\nThe backup can contain your logins, so do not share it.",
   "FiveMDataBackupSaved": "A backup was saved.",
   "FiveMDataBackupFailed": "The backup could not be made, so nothing was changed. Close FiveM and RedM and try again.",
   "FiveMDataSectionBackups": "BACKUPS",
@@ -206,5 +206,9 @@
   "FiveMDataRestored": "Backup restored",
   "FiveMDataRestoredPartly": "Backup restored, except: {0}",
   "FiveMDataRestoreFailed": "This backup could not be restored. Nothing was changed.",
-  "FiveMDataNoBackups": "No backups yet. One is made when you clear something under Reset, and you can restore it here."
+  "FiveMDataNoBackups": "No backups yet. One is made when you clear something under Reset, and you can restore it here.",
+  "FiveMDataRestorable": "Can be restored",
+  "FiveMDataNotRestorable": "Deleted for good",
+  "FiveMDataConfirmDeleted": "Deleted for good:\n{0}",
+  "FiveMDataConfirmBackedUp": "Backed up first, can be restored:\n{0}"
 }
