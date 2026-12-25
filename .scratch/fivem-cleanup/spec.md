@@ -1,7 +1,6 @@
 # Feature: Clean up FiveM data (choose what to clear, or clear all)
 
-Status: in progress (`issues/` 01–09). All options are built and
-passed the safety check in the game (ticket 01). Ticket 09 closes the phase.
+Status: done (released in 1.5.0, 2026-12-25; what was not run in the game is listed in ticket 09)
 
 ## Problem Statement
 

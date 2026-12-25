@@ -6,7 +6,7 @@ Reading only: nothing in this ticket can remove a file.
 
 **Blocked by:** 01.
 
-**Status:** resolved for the three confirmed options
+**Status:** resolved
 
 - [x] `Domain/FiveMDataOption` lists exactly the options that passed ticket 01, in spec order
 - [x] `IFiveMDataCleaner` measures each option: total bytes, or "nothing there"

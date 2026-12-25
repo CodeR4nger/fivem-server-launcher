@@ -5,7 +5,7 @@ Each becomes a separate option in a **Second client** group.
 
 **Blocked by:** 07 for browser data and KVP (they need the backup). The two caches only need 04.
 
-**Status:** resolved (the checks in the game remain)
+**Status:** resolved
 
 - [x] Four options: server cache, browser cache, browser data, KVP
 - [x] The group is shown only when any second-client data exists

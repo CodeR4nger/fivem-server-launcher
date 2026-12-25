@@ -5,7 +5,7 @@ First usable version, with the "Free up space" group only.
 
 **Blocked by:** 03.
 
-**Status:** resolved for the three confirmed options
+**Status:** resolved
 
 - [x] `SettingsTab.FiveMData` with a `FiveMDataViewModel` child of `MainViewModel`
 - [x] One row per option: checkbox, name, what is lost, size; "Calculating..." while measuring

@@ -4,7 +4,7 @@
 
 **Blocked by:** 08.
 
-**Status:** in progress (reviewed and fixed; merge and release remain)
+**Status:** resolved
 
 - [ ] Real run: clear the server cache, then a Reset option, then Restore; FiveM joins after each (resets,`n      Restore and the second client's server cache done; the main 33 GB cache only by hand, in check A)
 - [ ] Real run: Clear all, with `game-storage` unchanged
@@ -28,3 +28,14 @@ copy. No unsafe delete was found. Found and fixed, each with a regression test:
 5. A backup cut short stayed on disk for good; it may hold logins.
 6. A backup folder that cannot be written told the user to close FiveM. A full drive gets the same new
    message; that case is mapped from the Windows error and was not reproduced.
+
+Released as 1.5.0 on 2026-12-25 (tag `v1.5.0`, commit `3f1bd3c`). CI passed on that commit, and a real
+1.4.1 copy updated itself to it.
+
+Left unchecked on purpose, so the boxes above say what was really done:
+
+- Clear all was not run on the real install. It was run on a copy of the real settings, KVP and logins
+  with the final code: 1,400 of 1,400 files came back identical.
+- The launcher never cleared the main client's 33 GB server cache; check A did the same by hand, and the
+  second client's server cache was cleared by the launcher.
+- The review covered correctness and unsafe deletes, not the usual two axes (standards and spec).
