@@ -38,7 +38,11 @@ public partial class MainViewModelTests
 
         // Then
         Assert.Equal(
-            ["33.0 GB", "512 MB", "1.0 GB", "1 MB", "1 MB", "2 MB", "3 MB"],
+            [
+                "33.0 GB", "512 MB", "1.0 GB", "1 MB", "1 MB",
+                "1 MB", "1 KB", "1 KB", "1 KB", "1 MB",
+                "2 MB", "3 MB", "1 MB", "1 KB"
+            ],
             vm.FiveMData.Rows.Select(row => row.SizeText));
         Assert.All(vm.FiveMData.Rows, row => Assert.True(row.CanSelect));
         Assert.All(vm.FiveMData.Rows, row => Assert.False(row.IsSelected));
@@ -147,11 +151,16 @@ public partial class MainViewModelTests
         var vm = await OpenFiveMDataAsync(new FakeFiveMDataCleaner());
 
         // Then — every option sits in exactly one group
-        Assert.Equal(["FREE UP SPACE", "SECOND CLIENT"], vm.FiveMData.Groups.Select(group => group.Title));
+        Assert.Equal(["FREE UP SPACE", "RESET", "SECOND CLIENT"], vm.FiveMData.Groups.Select(group => group.Title));
         Assert.Equal(vm.FiveMData.Rows, vm.FiveMData.Groups.SelectMany(group => group.Rows));
         Assert.Equal(
-            ["Server cache (second client)", "In-game browser cache (second client)"],
-            vm.FiveMData.Groups[1].Rows.Select(row => row.Name));
+            [
+                "Server cache (second client)", "In-game browser cache (second client)",
+                "In-game browser data (second client)", "Saved server data (second client)"
+            ],
+            vm.FiveMData.Groups[2].Rows.Select(row => row.Name));
+        Assert.Equal(Enum.GetValues<FiveMDataOption>().Order(), vm.FiveMData.Rows.Select(row => row.Option).Order());
+        Assert.All(vm.FiveMData.Rows, row => Assert.NotEqual(row.Name, row.Description));
         Assert.All(vm.FiveMData.Groups, group => Assert.True(group.IsShown));
     }
 
@@ -162,12 +171,14 @@ public partial class MainViewModelTests
         var cleaner = new FakeFiveMDataCleaner();
         cleaner.Sizes!.Remove(FiveMDataOption.SecondClientServerCache);
         cleaner.Sizes.Remove(FiveMDataOption.SecondClientBrowserCache);
+        cleaner.Sizes.Remove(FiveMDataOption.SecondClientBrowserData);
+        cleaner.Sizes.Remove(FiveMDataOption.SecondClientSavedServerData);
 
         // When
         var vm = await OpenFiveMDataAsync(cleaner);
 
         // Then
-        Assert.Equal([true, false], vm.FiveMData.Groups.Select(group => group.IsShown));
+        Assert.Equal([true, true, false], vm.FiveMData.Groups.Select(group => group.IsShown));
     }
 
     [Fact]
@@ -183,7 +194,7 @@ public partial class MainViewModelTests
         var measuring = vm.FiveMData.RefreshAsync();
 
         // Then
-        Assert.True(vm.FiveMData.Groups[1].IsShown);
+        Assert.True(vm.FiveMData.Groups[2].IsShown);
         measured.SetResult();
         await measuring;
     }
@@ -336,6 +347,150 @@ public partial class MainViewModelTests
         Assert.NotEqual("Server cache", vm.FiveMData.Rows[0].Name);
         Assert.NotEqual("Select all", vm.FiveMData.SelectAllText);
         Assert.DoesNotContain("Clear selected", vm.FiveMData.ClearText);
+    }
+
+    [Fact]
+    public async Task ClearFiveMData_OnlyCaches_ShouldAskWithoutMentioningABackup()
+    {
+        // Given
+        var vm = await OpenFiveMDataAsync(new FakeFiveMDataCleaner());
+        Row(vm, FiveMDataOption.ServerCache).IsSelected = true;
+
+        // When
+        vm.ClearFiveMDataCommand.Execute(null);
+
+        // Then
+        Assert.False(vm.IsConfirmDestructive);
+        Assert.DoesNotContain("backed up", vm.ConfirmText);
+    }
+
+    [Theory]
+    [InlineData(FiveMDataOption.Keybinds)]
+    [InlineData(FiveMDataOption.SecondClientSavedServerData)]
+    public async Task ClearFiveMData_WithAReset_ShouldWarnAndPromiseTheBackup(FiveMDataOption reset)
+    {
+        // Given — a reset among caches, in either group
+        var vm = await OpenFiveMDataAsync(new FakeFiveMDataCleaner());
+        Row(vm, FiveMDataOption.ServerCache).IsSelected = true;
+        Row(vm, reset).IsSelected = true;
+
+        // When
+        vm.ClearFiveMDataCommand.Execute(null);
+
+        // Then
+        Assert.True(vm.IsConfirmDestructive);
+        Assert.Contains("backed up first", vm.ConfirmText);
+        Assert.Contains("do not share it", vm.ConfirmText);
+    }
+
+    [Fact]
+    public async Task ClearFiveMData_WhenABackupWasMade_ShouldSaySoAndListIt()
+    {
+        // Given
+        var cleaner = new FakeFiveMDataCleaner { Result = new CleanResult(false, 1024, [], IsBackedUp: true) };
+        var vm = await OpenFiveMDataAsync(cleaner);
+        Assert.False(vm.FiveMData.HasBackups);
+        Row(vm, FiveMDataOption.Keybinds).IsSelected = true;
+        cleaner.Backups.Add(FakeFiveMDataCleaner.FullBackup());
+
+        // When
+        await ConfirmClearAsync(vm);
+
+        // Then
+        Assert.Equal("Freed 1 KB. A backup was saved.", vm.FiveMData.ResultText);
+        Assert.True(vm.FiveMData.HasBackups);
+        var backup = Assert.Single(vm.FiveMData.Backups);
+        Assert.Contains("2026", backup.Title);
+        Assert.StartsWith("In-game browser data, Keybinds, FiveM settings", backup.Contents);
+    }
+
+    [Fact]
+    public async Task ClearFiveMData_WhenTheBackupFails_ShouldSayNothingWasChanged()
+    {
+        // Given
+        var cleaner = new FakeFiveMDataCleaner();
+        var vm = await OpenFiveMDataAsync(cleaner);
+        Row(vm, FiveMDataOption.Keybinds).IsSelected = true;
+        cleaner.Failure = new FiveMBackupException("Simulated");
+
+        // When
+        await ConfirmClearAsync(vm);
+
+        // Then
+        Assert.Contains("nothing was changed", vm.FiveMData.ResultText);
+    }
+
+    [Fact]
+    public async Task RestoreFiveMData_ShouldAskFirstThenRestoreThatBackup()
+    {
+        // Given
+        var (vm, cleaner) = await OpenWithABackupAsync();
+        var row = vm.FiveMData.Backups[0];
+
+        // When / Then — the question names the backup and what it brings back
+        vm.RestoreFiveMDataCommand.Execute(row);
+        Assert.True(vm.IsConfirmDestructive);
+        Assert.Contains(row.Title, vm.ConfirmText);
+        Assert.Contains("• Keybinds", vm.ConfirmText);
+        Assert.Empty(cleaner.Restored);
+
+        vm.ConfirmCommand.Execute(null);
+        await WaitUntilAsync(() => !vm.IsBusy);
+        Assert.Equal(row.Backup, Assert.Single(cleaner.Restored));
+        Assert.Equal("Backup restored", vm.FiveMData.ResultText);
+        Assert.Equal(2, cleaner.MeasureCalls);
+    }
+
+    [Fact]
+    public async Task RestoreFiveMData_WhileItRuns_ShouldBlockConnectsAndCleans()
+    {
+        // Given
+        var (vm, cleaner) = await OpenWithABackupAsync();
+        var done = new TaskCompletionSource();
+        cleaner.Gate = done.Task;
+        vm.ServerAddress = "cfx.re/join/abc123";
+
+        // When
+        vm.RestoreFiveMDataCommand.Execute(vm.FiveMData.Backups[0]);
+        vm.ConfirmCommand.Execute(null);
+
+        // Then
+        Assert.Equal("Restoring...", vm.FiveMData.ResultText);
+        Assert.False(vm.ConnectCommand.CanExecute(null));
+        Assert.False(vm.RestoreFiveMDataCommand.CanExecute(vm.FiveMData.Backups[0]));
+        Assert.All(vm.FiveMData.Rows, row => Assert.False(row.CanSelect));
+        done.SetResult();
+        await WaitUntilAsync(() => !vm.IsBusy);
+    }
+
+    [Theory]
+    [InlineData(true, false, "Close FiveM first")]
+    [InlineData(false, false, "Backup restored, except: Keybinds")]
+    [InlineData(false, true, "This backup could not be restored. Nothing was changed.")]
+    public async Task RestoreFiveMData_WhenNotEverythingCameBack_ShouldSaySo(bool running, bool fails, string expected)
+    {
+        // Given
+        var (vm, cleaner) = await OpenWithABackupAsync();
+        cleaner.RestoreResult = new RestoreResult(running, running ? [] : [FiveMDataOption.Keybinds]);
+        cleaner.Failure = fails ? new FiveMBackupException("Simulated") : null;
+
+        // When
+        vm.RestoreFiveMDataCommand.Execute(vm.FiveMData.Backups[0]);
+        vm.ConfirmCommand.Execute(null);
+        await WaitUntilAsync(() => !vm.IsBusy);
+
+        // Then
+        Assert.Equal(expected, vm.FiveMData.ResultText);
+    }
+
+    private static FiveMDataRow Row(MainViewModel vm, FiveMDataOption option) =>
+        vm.FiveMData.Rows.Single(row => row.Option == option);
+
+    private static async Task<(MainViewModel, FakeFiveMDataCleaner)> OpenWithABackupAsync()
+    {
+        var cleaner = new FakeFiveMDataCleaner();
+        cleaner.Backups.Add(FakeFiveMDataCleaner.FullBackup());
+        return (await OpenFiveMDataAsync(cleaner), cleaner);
     }
 
     private static async Task<MainViewModel> OpenFiveMDataAsync(FakeFiveMDataCleaner cleaner)

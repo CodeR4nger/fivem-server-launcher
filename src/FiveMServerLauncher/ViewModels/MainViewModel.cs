@@ -140,6 +140,7 @@ public class MainViewModel : INotifyPropertyChanged
         UpdateCommand = new AsyncRelayCommand(ApplyUpdateAsync, CanApplyUpdate, OnCommandFailed);
         CheckForUpdatesCommand = new AsyncRelayCommand(CheckForUpdatesAsync, CanCheckForUpdates, OnCommandFailed);
         ClearFiveMDataCommand = new RelayCommand(ClearFiveMData, () => !IsBusy && FiveMData.HasSelection);
+        RestoreFiveMDataCommand = new RelayCommand(row => RestoreFiveMData((FiveMDataBackupRow)row!), () => !IsBusy);
         DismissUpdateCommand = new RelayCommand(DismissUpdate, CanDismissUpdate);
 
         SavedServers = new ObservableCollection<SavedServerItem>(
@@ -231,6 +232,9 @@ public class MainViewModel : INotifyPropertyChanged
 
     public ICommand ClearFiveMDataCommand { get; }
 
+    /// <summary>Parameter: the <see cref="FiveMDataBackupRow"/> to restore.</summary>
+    public ICommand RestoreFiveMDataCommand { get; }
+
     public ICommand ConnectBrowserServerCommand { get; }
 
     public ICommand SaveBrowserServerCommand { get; }
@@ -276,14 +280,26 @@ public class MainViewModel : INotifyPropertyChanged
 
     private void ClearFiveMData()
     {
-        RequestConfirmation(FiveMData.ConfirmationText, () =>
+        OpenConfirm(
+            FiveMData.ConfirmationText,
+            () => RunFiveMDataWork(FiveMData.ClearAsync),
+            isDestructive: FiveMData.IsResetSelected);
+    }
+
+    private void RestoreFiveMData(FiveMDataBackupRow row)
+    {
+        RequestDestructiveConfirmation(
+            FiveMData.RestoreConfirmationText(row),
+            () => RunFiveMDataWork(() => FiveMData.RestoreAsync(row)));
+    }
+
+    // A tray or web link connect may have started behind the question.
+    private void RunFiveMDataWork(Func<Task> work)
+    {
+        if (!IsBusy)
         {
-            // A tray or web link connect may have started behind the question.
-            if (!IsBusy)
-            {
-                _ = RunBusyFlowAsync(FiveMData.ClearAsync);
-            }
-        });
+            _ = RunBusyFlowAsync(work);
+        }
     }
 
     private AppPage _currentPage = AppPage.Servers;

@@ -22,7 +22,9 @@ public sealed class FiveMDataRow : INotifyPropertyChanged
 
     public FiveMDataOption Option { get; }
 
-    public string Name => _localizer.Get(Option switch
+    public string Name => NameOf(Option, _localizer);
+
+    internal static string NameOf(FiveMDataOption option, ILocalizer localizer) => localizer.Get(option switch
     {
         FiveMDataOption.ServerCache => "FiveMDataServerCache",
         FiveMDataOption.FiveMCache => "FiveMDataFiveMCache",
@@ -30,8 +32,15 @@ public sealed class FiveMDataRow : INotifyPropertyChanged
         FiveMDataOption.Logs => "FiveMDataLogs",
         FiveMDataOption.CrashReports => "FiveMDataCrashReports",
         FiveMDataOption.SecondClientServerCache => "FiveMDataSecondServerCache",
+        FiveMDataOption.BrowserData => "FiveMDataBrowserData",
+        FiveMDataOption.Keybinds => "FiveMDataKeybinds",
+        FiveMDataOption.FiveMSettings => "FiveMDataSettings",
+        FiveMDataOption.GraphicsSettings => "FiveMDataGraphics",
+        FiveMDataOption.SavedServerData => "FiveMDataServerData",
         FiveMDataOption.SecondClientBrowserCache => "FiveMDataSecondBrowserCache",
-        _ => throw new InvalidOperationException($"No name for {Option}")
+        FiveMDataOption.SecondClientBrowserData => "FiveMDataSecondBrowserData",
+        FiveMDataOption.SecondClientSavedServerData => "FiveMDataSecondServerData",
+        _ => throw new InvalidOperationException($"No name for {option}")
     });
 
     /// <summary>What the user notices after clearing it.</summary>
@@ -42,6 +51,11 @@ public sealed class FiveMDataRow : INotifyPropertyChanged
         FiveMDataOption.BrowserCache or FiveMDataOption.SecondClientBrowserCache => "FiveMDataBrowserCacheDescription",
         FiveMDataOption.Logs => "FiveMDataLogsDescription",
         FiveMDataOption.CrashReports => "FiveMDataCrashReportsDescription",
+        FiveMDataOption.BrowserData or FiveMDataOption.SecondClientBrowserData => "FiveMDataBrowserDataDescription",
+        FiveMDataOption.Keybinds => "FiveMDataKeybindsDescription",
+        FiveMDataOption.FiveMSettings => "FiveMDataSettingsDescription",
+        FiveMDataOption.GraphicsSettings => "FiveMDataGraphicsDescription",
+        FiveMDataOption.SavedServerData or FiveMDataOption.SecondClientSavedServerData => "FiveMDataServerDataDescription",
         _ => throw new InvalidOperationException($"No description for {Option}")
     });
 

@@ -141,7 +141,11 @@ public partial class App : Application
                 () => Environment.ProcessPath),
             systemAnimations: new SystemAnimationSetting(),
             clipboard: new WpfClipboardService(),
-            dataCleaner: new FiveMDataCleaner(installLocator, FiveMProcess.IsRunning));
+            dataCleaner: new FiveMDataCleaner(
+                installLocator,
+                FiveMProcess.IsRunning,
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CitizenFX"),
+                new FiveMBackupStore(Path.Combine(dataDirectory.DataDirectory, "fivem-backups"))));
         window.DataContext = viewModel;
         // Before the tray controller (it remembers a maximized start as the state to restore
         // to) and before Show (a maximized window maximizes on its stored monitor).

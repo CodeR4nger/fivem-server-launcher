@@ -30,7 +30,7 @@ public partial class MainViewModelTests
 
     private static readonly string[] FiveMDataTabControls =
     [
-        "FiveMDataGroups", "FiveMDataClearButton", "FiveMDataSelectAllButton", "FiveMDataResult"
+        "FiveMDataGroups", "FiveMDataBackups", "FiveMDataClearButton", "FiveMDataSelectAllButton", "FiveMDataResult"
     ];
 
     private static readonly Dictionary<SettingsTab, (string Panel, string[] Controls)> SettingsTabPanels = new()
@@ -65,7 +65,8 @@ public partial class MainViewModelTests
         {
             var cleaner = new FakeFiveMDataCleaner
             {
-                Result = new CleanResult(false, 0, Enum.GetValues<FiveMDataOption>())
+                Result = new CleanResult(false, 0, Enum.GetValues<FiveMDataOption>(), IsBackedUp: true),
+                Backups = { FakeFiveMDataCleaner.FullBackup() }
             };
             var (window, vm) = ShowSettings(
                 languageTag, new FakeReleaseFeed { ThrowOnCheckCount = 2 }, dataCleaner: cleaner);
@@ -308,11 +309,15 @@ public partial class MainViewModelTests
         Assert.Equal(
             [
                 "Server cache", "FiveM cache", "In-game browser cache", "Logs", "Crash reports",
-                "Server cache (second client)", "In-game browser cache (second client)"
+                "In-game browser data", "Keybinds", "FiveM settings", "Graphics settings", "Saved server data (KVP)",
+                "Server cache (second client)", "In-game browser cache (second client)",
+                "In-game browser data (second client)", "Saved server data (second client)"
             ],
             names);
-        Assert.Equal([false, true, true, true, true, false, true], separators);
-        Assert.Equal([true, false, false, false, false, false, false], selected);
+        Assert.Equal(
+            [false, true, true, true, true, false, true, true, true, true, false, true, true, true],
+            separators);
+        Assert.Equal([true, .. Enumerable.Repeat(false, 13)], selected);
     }
 
     [Fact]
@@ -343,6 +348,36 @@ public partial class MainViewModelTests
         Assert.True(note);
         Assert.False(options);
         Assert.False(actions);
+    }
+
+    [Fact]
+    public void FiveMDataBackups_RestoreButton_ShouldAskAboutItsOwnBackup()
+    {
+        // Given a tab with one backup
+        var (name, question) = RunOnSta(() =>
+        {
+            var cleaner = new FakeFiveMDataCleaner { Backups = { FakeFiveMDataCleaner.FullBackup() } };
+            var (window, vm) = ShowSettings("en", dataCleaner: cleaner);
+
+            try
+            {
+                vm.SettingsTab = SettingsTab.FiveMData;
+                window.UpdateLayout();
+                var button = Descendants<Button>((FrameworkElement)SettingsPage(window).FindName("FiveMDataBackups")).Single();
+
+                // When
+                button.Command.Execute(button.CommandParameter);
+                return (AutomationProperties.GetName(button), vm.ConfirmText);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+
+        // Then
+        Assert.StartsWith("Restore ", name);
+        Assert.Contains(name["Restore ".Length..], question);
     }
 
     private static SettingsPage SettingsPage(MainWindow window) =>

@@ -74,3 +74,10 @@ before its check passes. Extra checks for options that did not exist when the ta
 
 - L. Second client server cache: `-cl2` starts, downloads again and joins.
 - M. Second client browser cache: `-cl2` pages work and its logins remain.
+- N. Second client browser data: `-cl2` starts and joins; note which logins were lost.
+- O. Second client KVP: `-cl2` starts and joins; note what was reset.
+- P. Restore: after a reset, the old keys, settings, logins and KVP are back in the game.
+
+**From the source, still to confirm in the game.** F: default keys come back by themselves, so G is not
+needed. I: without `gta5_settings.xml` FiveM copies an existing GTA V settings file or uses defaults.
+J: RedM keeps its KVP in the same folder, so it is reset too.

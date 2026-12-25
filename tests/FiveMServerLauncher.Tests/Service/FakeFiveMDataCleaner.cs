@@ -14,13 +14,31 @@ internal sealed class FakeFiveMDataCleaner : IFiveMDataCleaner
         [FiveMDataOption.BrowserCache] = Gigabyte,
         [FiveMDataOption.Logs] = 1024 * 1024,
         [FiveMDataOption.CrashReports] = 1024 * 1024,
+        [FiveMDataOption.BrowserData] = 1024 * 1024,
+        [FiveMDataOption.Keybinds] = 1024,
+        [FiveMDataOption.FiveMSettings] = 1024,
+        [FiveMDataOption.GraphicsSettings] = 1024,
+        [FiveMDataOption.SavedServerData] = 1024 * 1024,
         [FiveMDataOption.SecondClientServerCache] = 2 * 1024 * 1024,
-        [FiveMDataOption.SecondClientBrowserCache] = 3 * 1024 * 1024
+        [FiveMDataOption.SecondClientBrowserCache] = 3 * 1024 * 1024,
+        [FiveMDataOption.SecondClientBrowserData] = 1024 * 1024,
+        [FiveMDataOption.SecondClientSavedServerData] = 1024
     };
 
     public CleanResult Result { get; set; } = new(IsFiveMRunning: false, 34 * Gigabyte, []);
 
+    public List<FiveMDataBackup> Backups { get; } = [];
+
+    public RestoreResult RestoreResult { get; set; } = new(IsFiveMRunning: false, []);
+
+    public List<FiveMDataBackup> Restored { get; } = [];
+
     public Exception? Failure { get; set; }
+
+    /// <summary>A backup of every option that needs one, made at a fixed local time.</summary>
+    public static FiveMDataBackup FullBackup() => new(
+        new FiveMBackup(@"C:\backups\one.zip", new DateTime(2026, 12, 24, 21, 30, 0), ["Kvp"]),
+        Enum.GetValues<FiveMDataOption>().Where(option => option.NeedsBackup()).ToArray());
 
     /// <summary>Holds a clean open so a test can look at the state meanwhile.</summary>
     public Task Gate { get; set; } = Task.CompletedTask;
@@ -55,5 +73,15 @@ internal sealed class FakeFiveMDataCleaner : IFiveMDataCleaner
         Progress = progress;
         await Gate;
         return Failure is null ? Result : throw Failure;
+    }
+
+    public Task<IReadOnlyList<FiveMDataBackup>> ListBackupsAsync() =>
+        Task.FromResult<IReadOnlyList<FiveMDataBackup>>(Backups.ToArray());
+
+    public async Task<RestoreResult> RestoreAsync(FiveMDataBackup backup)
+    {
+        Restored.Add(backup);
+        await Gate;
+        return Failure is null ? RestoreResult : throw Failure;
     }
 }

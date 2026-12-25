@@ -11,7 +11,9 @@ namespace FiveMServerLauncher.Tests.Service;
 // Real files in a unique temp directory: what survives on disk is the whole point.
 public sealed class FiveMDataCleanerTests : IDisposable
 {
-    private static readonly FiveMDataOption[] Everything = Enum.GetValues<FiveMDataOption>();
+    private static readonly FiveMDataOption[] Everything = Enum.GetValues<FiveMDataOption>()
+        .Where(option => !option.NeedsBackup())
+        .ToArray();
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "cfx-clean-" + Guid.NewGuid().ToString("N"));
     private readonly string _app;
@@ -79,7 +81,11 @@ public sealed class FiveMDataCleanerTests : IDisposable
     [Fact]
     public async Task Measure_WhenFiveMIsNotInstalled_ShouldAnswerNull()
     {
-        Assert.Null(await new FiveMDataCleaner(new FakeClientInstallLocator { Executables = [] }, () => false).MeasureAsync());
+        Assert.Null(await new FiveMDataCleaner(
+            new FakeClientInstallLocator { Executables = [] },
+            () => false,
+            _root,
+            new FiveMBackupStore(_root)).MeasureAsync());
     }
 
     [Fact]
@@ -275,7 +281,9 @@ public sealed class FiveMDataCleanerTests : IDisposable
             {
                 Executables = new() { [GameClient.FiveM] = Path.Combine(installDirectory ?? _app, "FiveM.exe") }
             },
-            () => _isFiveMRunning);
+            () => _isFiveMRunning,
+            Path.Combine(_root, "CitizenFX"),
+            new FiveMBackupStore(Path.Combine(_root, "fivem-backups")));
 
     private void Put(string relativePath, int bytes)
     {

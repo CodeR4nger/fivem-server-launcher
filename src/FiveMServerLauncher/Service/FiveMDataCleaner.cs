@@ -1,5 +1,5 @@
 using System.IO;
-using System.IO.Enumeration;
+using FiveMServerLauncher.Core;
 using FiveMServerLauncher.Core.Enums;
 using FiveMServerLauncher.Domain;
 
@@ -8,44 +8,60 @@ namespace FiveMServerLauncher.Service;
 /// <param name="IsFiveMRunning">The clean was refused before anything was touched.</param>
 /// <param name="BytesFreed">What was really deleted.</param>
 /// <param name="Incomplete">The options with something left behind.</param>
+/// <param name="IsBackedUp">A backup was made first.</param>
 public sealed record CleanResult(
     bool IsFiveMRunning,
     long BytesFreed,
-    IReadOnlyList<FiveMDataOption> Incomplete);
+    IReadOnlyList<FiveMDataOption> Incomplete,
+    bool IsBackedUp = false);
+
+/// <param name="IsFiveMRunning">The restore was refused before anything was touched.</param>
+/// <param name="Incomplete">The options that were left as they were.</param>
+public sealed record RestoreResult(bool IsFiveMRunning, IReadOnlyList<FiveMDataOption> Incomplete);
+
+/// <summary>A backup and the options it can bring back.</summary>
+public sealed record FiveMDataBackup(FiveMBackup Backup, IReadOnlyList<FiveMDataOption> Options);
 
 public interface IFiveMDataCleaner
 {
     /// <summary>The bytes of every option (0 = nothing to clear); null when FiveM is not found.</summary>
     Task<IReadOnlyDictionary<FiveMDataOption, long>?> MeasureAsync();
 
-    /// <summary>Deletes the options for good, reporting the bytes freed so far.</summary>
+    /// <summary>
+    /// Deletes the options, reporting the bytes freed so far. Those that need a backup are
+    /// backed up first.
+    /// </summary>
+    /// <exception cref="FiveMBackupException">The backup failed; nothing was changed.</exception>
     Task<CleanResult> ClearAsync(
         IReadOnlyCollection<FiveMDataOption> options,
         IProgress<long>? progress = null);
+
+    /// <summary>The backups that can be restored, newest first.</summary>
+    Task<IReadOnlyList<FiveMDataBackup>> ListBackupsAsync();
+
+    /// <summary>Puts everything in a backup back, after backing up what it replaces.</summary>
+    /// <exception cref="FiveMBackupException">A backup is damaged or could not be made; nothing was changed.</exception>
+    Task<RestoreResult> RestoreAsync(FiveMDataBackup backup);
 }
 
 /// <summary>
-/// Measures and deletes FiveM Legacy caches. It only ever touches the folders
-/// <see cref="FoldersOf"/> names. A folder is moved aside in one step and deleted from there,
-/// so FiveM never finds a half-emptied cache, a folder in use stays whole, and a clean cut
+/// Measures, clears and restores FiveM Legacy data. It only ever touches what
+/// <see cref="FiveMDataLayout"/> names. A folder is moved aside in one step and deleted from
+/// there, so FiveM never finds a half-emptied one, a folder in use stays whole, and a clean cut
 /// short is finished by the next one.
 /// </summary>
-public sealed class FiveMDataCleaner(IClientInstallLocator installLocator, Func<bool> isFiveMRunning)
-    : IFiveMDataCleaner
+/// <param name="roamingDirectory">The <c>%appdata%\CitizenFX</c> folder.</param>
+public sealed class FiveMDataCleaner(
+    IClientInstallLocator installLocator,
+    Func<bool> isFiveMRunning,
+    string roamingDirectory,
+    FiveMBackupStore backups) : IFiveMDataCleaner
 {
-    public const string TrashFolderName = "cfxlauncher-trash";
-
-    // The second client (-cl2) keeps copies of some folders under the same name plus this.
-    private const string SecondClient = "-cl2";
-
-    private static readonly string[] BrowserCacheFolders =
-    [
-        "Cache", "Code Cache", "GPUCache", "GrShaderCache", "ShaderCache", "GraphiteDawnCache", "component_crx_cache"
-    ];
+    public const string TrashFolderName = FiveMDataLayout.TrashFolderName;
 
     public async Task<IReadOnlyDictionary<FiveMDataOption, long>?> MeasureAsync()
     {
-        if (await FindDataDirectoryAsync() is not { } data)
+        if (await FindLayoutAsync() is not { } layout)
         {
             return null;
         }
@@ -53,11 +69,11 @@ public sealed class FiveMDataCleaner(IClientInstallLocator installLocator, Func<
         return await Task.Run(() =>
         {
             var sizes = Enum.GetValues<FiveMDataOption>()
-                .ToDictionary(option => option, option => FoldersOf(option, data).Sum(SizeOf));
+                .ToDictionary(option => option, option => SizeOf(option, layout));
 
             // What an interrupted clean left is offered with the largest cache, so it is
             // visible and any clean removes it.
-            sizes[FiveMDataOption.ServerCache] += SizeOf(TrashOf(data));
+            sizes[FiveMDataOption.ServerCache] += layout.Trashes.Sum(FileTree.SizeOf);
             return sizes;
         });
     }
@@ -66,23 +82,38 @@ public sealed class FiveMDataCleaner(IClientInstallLocator installLocator, Func<
         IReadOnlyCollection<FiveMDataOption> options,
         IProgress<long>? progress = null)
     {
-        if (await FindDataDirectoryAsync() is not { } data)
+        if (await FindLayoutAsync() is not { } layout)
         {
             return new CleanResult(IsFiveMRunning: false, 0, options.ToArray());
         }
 
-        return await Task.Run(() => Clear(options, data, progress));
+        return await Task.Run(() => Clear(options, layout, progress));
     }
 
-    private CleanResult Clear(IReadOnlyCollection<FiveMDataOption> options, string data, IProgress<long>? progress)
+    public Task<IReadOnlyList<FiveMDataBackup>> ListBackupsAsync() =>
+        Task.Run<IReadOnlyList<FiveMDataBackup>>(() => backups.List()
+            .Select(backup => new FiveMDataBackup(backup, backup.Items.Select(ToOption).OfType<FiveMDataOption>().ToArray()))
+            .Where(backup => backup.Options.Count > 0)
+            .ToArray());
+
+    public async Task<RestoreResult> RestoreAsync(FiveMDataBackup backup)
+    {
+        if (await FindLayoutAsync() is not { } layout)
+        {
+            return new RestoreResult(IsFiveMRunning: false, backup.Options);
+        }
+
+        return await Task.Run(() => Restore(backup, layout));
+    }
+
+    private CleanResult Clear(IReadOnlyCollection<FiveMDataOption> options, FiveMDataLayout layout, IProgress<long>? progress)
     {
         if (isFiveMRunning())
         {
             return new CleanResult(IsFiveMRunning: true, 0, []);
         }
 
-        var trash = TrashOf(data);
-        var incomplete = new List<FiveMDataOption>();
+        var isBackedUp = BackUp(options.Where(option => option.NeedsBackup()), layout);
         long freed = 0;
 
         void Freed(long bytes)
@@ -91,30 +122,176 @@ public sealed class FiveMDataCleaner(IClientInstallLocator installLocator, Func<
             progress?.Report(freed);
         }
 
-        DeleteTree(trash, Freed);
+        EmptyTrash(layout, Freed);
+        var incomplete = options.Where(option => !TryClear(option, layout, Freed)).ToArray();
+        EmptyTrash(layout, Freed);
 
-        foreach (var option in options)
-        {
-            var isComplete = true;
-
-            foreach (var folder in FoldersOf(option, data))
-            {
-                isComplete &= !Directory.Exists(folder)
-                              || (TryMoveAside(folder, trash) is { } moved && DeleteTree(moved, Freed));
-            }
-
-            if (!isComplete)
-            {
-                incomplete.Add(option);
-            }
-        }
-
-        DeleteTree(trash, Freed);
-
-        return new CleanResult(IsFiveMRunning: false, freed, incomplete);
+        return new CleanResult(IsFiveMRunning: false, freed, incomplete, isBackedUp);
     }
 
-    private async Task<string?> FindDataDirectoryAsync()
+    private bool TryClear(FiveMDataOption option, FiveMDataLayout layout, Action<long> freed)
+    {
+        if (FiveMDataLayout.ConfigLinesOf(option) is { } lines)
+        {
+            return TryRewriteConfig(layout, config => FiveMConfigFile.Remove(config, lines), freed);
+        }
+
+        var isComplete = true;
+
+        foreach (var path in layout.PathsOf(option))
+        {
+            isComplete &= !FileTree.Exists(path)
+                          || (TryMoveAside(path, layout) is { } moved && FileTree.TryDelete(moved, freed));
+        }
+
+        return isComplete;
+    }
+
+    private RestoreResult Restore(FiveMDataBackup backup, FiveMDataLayout layout)
+    {
+        if (isFiveMRunning())
+        {
+            return new RestoreResult(IsFiveMRunning: true, []);
+        }
+
+        EmptyTrash(layout);
+
+        try
+        {
+            // Everything is unpacked and checked before anything is replaced.
+            var unpacked = backup.Options.ToDictionary(option => option, option => Unpack(backup, option, layout));
+            BackUp(backup.Options, layout, keep: backup.Backup);
+
+            return new RestoreResult(
+                IsFiveMRunning: false,
+                backup.Options.Where(option => !TryPutBack(option, unpacked[option], layout)).ToArray());
+        }
+        finally
+        {
+            EmptyTrash(layout);
+        }
+    }
+
+    // Unpacked beside its final place, so putting it there is one move.
+    private string Unpack(FiveMDataBackup backup, FiveMDataOption option, FiveMDataLayout layout)
+    {
+        var trash = layout.TrashFor(layout.PathsOf(option).FirstOrDefault(layout.ConfigPath));
+        var folder = Path.Combine(trash, Guid.NewGuid().ToString("N"));
+        backups.Extract(backup.Backup, option.ToString(), folder);
+        return folder;
+    }
+
+    private bool TryPutBack(FiveMDataOption option, string unpacked, FiveMDataLayout layout)
+    {
+        if (FiveMDataLayout.ConfigLinesOf(option) is { } lines)
+        {
+            var saved = Path.Combine(unpacked, Path.GetFileName(layout.ConfigPath));
+            return TryRewriteConfig(layout, config => FiveMConfigFile.Replace(config, File.ReadAllBytes(saved), lines));
+        }
+
+        var target = layout.PathsOf(option).Single();
+        var source = option == FiveMDataOption.GraphicsSettings
+            ? Path.Combine(unpacked, Path.GetFileName(target))
+            : unpacked;
+        string? replaced = null;
+
+        if (FileTree.Exists(target) && (replaced = TryMoveAside(target, layout)) is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            FileTree.Move(source, target);
+            return true;
+        }
+        catch (Exception exception) when (FileTree.IsFault(exception))
+        {
+            if (replaced is not null)
+            {
+                FileTree.Move(replaced, target);
+            }
+
+            return false;
+        }
+    }
+
+    /// <summary>Backs up what exists of the options; false when there was nothing to back up.</summary>
+    private bool BackUp(IEnumerable<FiveMDataOption> options, FiveMDataLayout layout, FiveMBackup? keep = null)
+    {
+        try
+        {
+            var sources = options.Select(option => SourceOf(option, layout)).OfType<BackupSource>().ToArray();
+
+            if (sources.Length == 0)
+            {
+                return false;
+            }
+
+            backups.Create(sources, keep);
+            return true;
+        }
+        catch (Exception exception) when (FileTree.IsFault(exception))
+        {
+            throw new FiveMBackupException("The data to back up could not be read.", exception);
+        }
+    }
+
+    // Null when there is nothing to save. A link is left alone by a clean, so it needs no copy.
+    private static BackupSource? SourceOf(FiveMDataOption option, FiveMDataLayout layout)
+    {
+        var path = FiveMDataLayout.ConfigLinesOf(option) is null ? layout.PathsOf(option).Single() : layout.ConfigPath;
+
+        if (!FileTree.Exists(path) || FileTree.IsOrHoldsLink(path))
+        {
+            return null;
+        }
+
+        var root = File.Exists(path) ? Path.GetDirectoryName(path)! : path;
+        var caches = layout.CachesInside(option).Select(cache => cache + Path.DirectorySeparatorChar).ToArray();
+        var files = FileTree.FilesOf(path, strict: true)
+            .Select(file => file.FullName)
+            .Where(file => !caches.Any(cache => file.StartsWith(cache, StringComparison.OrdinalIgnoreCase)))
+            .Select(file => Path.GetRelativePath(root, file))
+            .ToArray();
+
+        return files.Length == 0 ? null : new BackupSource(option.ToString(), root, files);
+    }
+
+    private static FiveMDataOption? ToOption(string item) =>
+        Enum.TryParse<FiveMDataOption>(item, out var option) && Enum.IsDefined(option) && option.NeedsBackup()
+            ? option
+            : null;
+
+    private bool TryRewriteConfig(FiveMDataLayout layout, Func<byte[], byte[]> rewrite, Action<long>? freed = null)
+    {
+        try
+        {
+            var exists = File.Exists(layout.ConfigPath);
+
+            if ((exists && FileTree.IsLink(layout.ConfigPath)) || isFiveMRunning())
+            {
+                return false;
+            }
+
+            var config = exists ? File.ReadAllBytes(layout.ConfigPath) : [];
+            var rewritten = rewrite(config);
+
+            if (!rewritten.AsSpan().SequenceEqual(config))
+            {
+                AtomicFile.WriteAllBytes(layout.ConfigPath, rewritten);
+                freed?.Invoke(config.Length - rewritten.Length);
+            }
+
+            return true;
+        }
+        catch (Exception exception) when (FileTree.IsFault(exception))
+        {
+            return false;
+        }
+    }
+
+    private async Task<FiveMDataLayout?> FindLayoutAsync()
     {
         if (await installLocator.GetInstallDirectoryAsync(GameClient.FiveM) is not { } installDirectory)
         {
@@ -122,151 +299,56 @@ public sealed class FiveMDataCleaner(IClientInstallLocator installLocator, Func<
         }
 
         var data = Path.Combine(Path.GetFullPath(installDirectory), "data");
-        return Directory.Exists(data) && !IsLink(data) ? data : null;
+        return Directory.Exists(data) && !FileTree.IsLink(data)
+            ? new FiveMDataLayout(data, Path.GetFullPath(roamingDirectory))
+            : null;
     }
 
-    private static string TrashOf(string data) => Path.Combine(data, TrashFolderName);
+    private static long SizeOf(FiveMDataOption option, FiveMDataLayout layout) =>
+        FiveMDataLayout.ConfigLinesOf(option) is { } lines
+            ? ConfigSizeOf(layout.ConfigPath, lines)
+            : layout.PathsOf(option).Sum(FileTree.SizeOf) - layout.CachesInside(option).Sum(FileTree.SizeOf);
 
-    // The allowlist: nothing outside these folders is ever measured or deleted.
-    private static IEnumerable<string> FoldersOf(FiveMDataOption option, string data) => option switch
-    {
-        FiveMDataOption.ServerCache => ServerCaches(data),
-        FiveMDataOption.FiveMCache => [Path.Combine(data, "cache")],
-        FiveMDataOption.BrowserCache => BrowserCaches(data),
-        FiveMDataOption.Logs => [Path.Combine(AppDirectoryOf(data), "logs")],
-        FiveMDataOption.CrashReports => [Path.Combine(AppDirectoryOf(data), "crashes")],
-        FiveMDataOption.SecondClientServerCache => ServerCaches(data, SecondClient),
-        FiveMDataOption.SecondClientBrowserCache => BrowserCaches(data, SecondClient),
-        _ => throw new ArgumentOutOfRangeException(nameof(option), option, null)
-    };
-
-    private static string AppDirectoryOf(string data) => Path.GetDirectoryName(data)!;
-
-    private static IEnumerable<string> ServerCaches(string data, string client = "") =>
-        [Path.Combine(data, "server-cache" + client), Path.Combine(data, "server-cache-priv" + client)];
-
-    private static IEnumerable<string> BrowserCaches(string data, string client = "") =>
-        BrowserProfiles(Path.Combine(data, "nui-storage" + client))
-            .SelectMany(profile => BrowserCacheFolders.Select(name => Path.Combine(profile, name)));
-
-    // The browser keeps one profile at the root, a default one and one per server.
-    private static List<string> BrowserProfiles(string storage)
-    {
-        if (!Directory.Exists(storage) || IsLink(storage))
-        {
-            return [];
-        }
-
-        return
-        [
-            storage,
-            .. Directory.GetDirectories(storage)
-                .Where(folder => Path.GetFileName(folder) is var name
-                    && (name == "Default" || name.StartsWith("context-", StringComparison.Ordinal))
-                    && !IsLink(folder))
-        ];
-    }
-
-    // Null when the folder stays: it is or holds a link (a cache the user moved to another
-    // drive), a file in it is in use, or FiveM started meanwhile.
-    private string? TryMoveAside(string folder, string trash)
+    private static long ConfigSizeOf(string path, FiveMConfigLines lines)
     {
         try
         {
-            if (IsLink(folder) || ContainsLink(folder) || isFiveMRunning())
-            {
-                return null;
-            }
-
-            Directory.CreateDirectory(trash);
-            var moved = Path.Combine(trash, Guid.NewGuid().ToString("N"));
-            Directory.Move(folder, moved);
-            return moved;
+            return File.Exists(path) ? FiveMConfigFile.SizeOf(File.ReadAllBytes(path), lines) : 0;
         }
-        catch (Exception exception) when (IsFileFault(exception))
-        {
-            return null;
-        }
-    }
-
-    // True when nothing is left of the folder. A file that cannot go does not stop the others.
-    private static bool DeleteTree(string folder, Action<long> freed)
-    {
-        if (!Directory.Exists(folder))
-        {
-            return true;
-        }
-
-        try
-        {
-            foreach (var file in FilesOf(folder))
-            {
-                TryDelete(file, freed);
-            }
-
-            Directory.Delete(folder, recursive: true);
-            return true;
-        }
-        catch (Exception exception) when (IsFileFault(exception))
-        {
-            return false;
-        }
-    }
-
-    private static void TryDelete(FileInfo file, Action<long> freed)
-    {
-        try
-        {
-            var bytes = file.Length;
-
-            if (file.IsReadOnly)
-            {
-                file.IsReadOnly = false;
-            }
-
-            file.Delete();
-            freed(bytes);
-        }
-        catch (Exception exception) when (IsFileFault(exception))
-        {
-            // Left behind: deleting its folder fails, which reports the option.
-        }
-    }
-
-    private static long SizeOf(string folder)
-    {
-        try
-        {
-            return Directory.Exists(folder) && !IsLink(folder) ? FilesOf(folder).Sum(file => file.Length) : 0;
-        }
-        catch (Exception exception) when (IsFileFault(exception))
+        catch (Exception exception) when (FileTree.IsFault(exception))
         {
             return 0;
         }
     }
 
-    // Skipping reparse points also keeps the recursion from following them.
-    private static IEnumerable<FileInfo> FilesOf(string folder) =>
-        new DirectoryInfo(folder).EnumerateFiles("*", new EnumerationOptions
+    // Null when it stays: it is or holds a link (a cache the user moved to another drive), a
+    // file in it is in use, or FiveM started meanwhile.
+    private string? TryMoveAside(string path, FiveMDataLayout layout)
+    {
+        try
         {
-            RecurseSubdirectories = true,
-            IgnoreInaccessible = true,
-            AttributesToSkip = FileAttributes.ReparsePoint
-        });
+            if (FileTree.IsOrHoldsLink(path) || isFiveMRunning())
+            {
+                return null;
+            }
 
-    private static bool ContainsLink(string folder) =>
-        new FileSystemEnumerable<bool>(
-            folder,
-            (ref FileSystemEntry entry) => IsLink(entry.Attributes),
-            new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 })
+            var trash = layout.TrashFor(path);
+            Directory.CreateDirectory(trash);
+            var moved = Path.Combine(trash, Guid.NewGuid().ToString("N"));
+            FileTree.Move(path, moved);
+            return moved;
+        }
+        catch (Exception exception) when (FileTree.IsFault(exception))
         {
-            ShouldRecursePredicate = (ref FileSystemEntry entry) => !IsLink(entry.Attributes)
-        }.Any(isLink => isLink);
+            return null;
+        }
+    }
 
-    private static bool IsLink(string folder) => IsLink(File.GetAttributes(folder));
-
-    private static bool IsLink(FileAttributes attributes) => attributes.HasFlag(FileAttributes.ReparsePoint);
-
-    private static bool IsFileFault(Exception exception) =>
-        exception is IOException or UnauthorizedAccessException;
+    private static void EmptyTrash(FiveMDataLayout layout, Action<long>? freed = null)
+    {
+        foreach (var trash in layout.Trashes)
+        {
+            FileTree.TryDelete(trash, freed);
+        }
+    }
 }

@@ -8,7 +8,8 @@ using FiveMServerLauncher.Service;
 namespace FiveMServerLauncher.ViewModels;
 
 /// <summary>
-/// Settings > FiveM data: what can be cleared, how big it is and what is selected. The
+/// Settings > FiveM data: what can be cleared, how big it is, what is selected and which
+/// backups can be restored. The
 /// confirmation and the busy state belong to <see cref="MainViewModel"/>.
 /// </summary>
 public sealed class FiveMDataViewModel : INotifyPropertyChanged
@@ -18,7 +19,7 @@ public sealed class FiveMDataViewModel : INotifyPropertyChanged
 
     private int _measurement;
     private bool _isNotFound;
-    private bool _isClearing;
+    private bool _isWorking;
 
     // Composed on every read, so the last outcome follows a language change.
     private Func<string> _result = () => string.Empty;
@@ -34,9 +35,15 @@ public sealed class FiveMDataViewModel : INotifyPropertyChanged
                 FiveMDataOption.ServerCache, FiveMDataOption.FiveMCache, FiveMDataOption.BrowserCache,
                 FiveMDataOption.Logs, FiveMDataOption.CrashReports
             ]),
+            Group("FiveMDataSectionReset", options:
+            [
+                FiveMDataOption.BrowserData, FiveMDataOption.Keybinds, FiveMDataOption.FiveMSettings,
+                FiveMDataOption.GraphicsSettings, FiveMDataOption.SavedServerData
+            ]),
             Group("FiveMDataSectionSecondClient", isHiddenWhenEmpty: true, options:
             [
-                FiveMDataOption.SecondClientServerCache, FiveMDataOption.SecondClientBrowserCache
+                FiveMDataOption.SecondClientServerCache, FiveMDataOption.SecondClientBrowserCache,
+                FiveMDataOption.SecondClientBrowserData, FiveMDataOption.SecondClientSavedServerData
             ])
         ];
         Rows = Groups.SelectMany(group => group.Rows).ToArray();
@@ -60,6 +67,11 @@ public sealed class FiveMDataViewModel : INotifyPropertyChanged
 
     public ICommand ToggleSelectAllCommand { get; }
 
+    /// <summary>The backups that can be restored, newest first.</summary>
+    public IReadOnlyList<FiveMDataBackupRow> Backups { get; private set; } = [];
+
+    public bool HasBackups => Backups.Count > 0;
+
     /// <summary>FiveM Legacy is not installed, or its data cannot be read.</summary>
     public bool IsNotFound
     {
@@ -71,6 +83,9 @@ public sealed class FiveMDataViewModel : INotifyPropertyChanged
         }
     }
 
+    /// <summary>Something selected cannot be downloaded again: it is backed up first.</summary>
+    public bool IsResetSelected => SelectedRows.Any(row => row.Option.NeedsBackup());
+
     public bool HasSelection => Rows.Any(row => row.IsSelected);
 
     public string SelectAllText => _localizer.Get(IsAllSelected ? "FiveMDataSelectNone" : "FiveMDataSelectAll");
@@ -81,8 +96,14 @@ public sealed class FiveMDataViewModel : INotifyPropertyChanged
 
     /// <summary>The question asked before clearing: every selected kind with its size.</summary>
     public string ConfirmationText => _localizer.Format(
-        "FiveMDataConfirm",
-        string.Join(Environment.NewLine, SelectedRows.Select(row => $"• {row.Name} ({row.SizeText})")));
+        IsResetSelected ? "FiveMDataConfirmReset" : "FiveMDataConfirm",
+        Bullets(SelectedRows.Select(row => $"{row.Name} ({row.SizeText})")));
+
+    public string RestoreConfirmationText(FiveMDataBackupRow row) =>
+        _localizer.Format("FiveMDataConfirmRestore", row.Title, Bullets(row.Names));
+
+    private static string Bullets(IEnumerable<string> lines) =>
+        string.Join(Environment.NewLine, lines.Select(line => $"• {line}"));
 
     /// <summary>The running clean's progress, or how the last one ended.</summary>
     public string ResultText => _result();
@@ -96,7 +117,7 @@ public sealed class FiveMDataViewModel : INotifyPropertyChanged
     /// <summary>The tab came on screen: sizes may have changed since the last visit.</summary>
     public Task OpenAsync()
     {
-        if (_isClearing)
+        if (_isWorking)
         {
             return Task.CompletedTask;
         }
@@ -114,7 +135,7 @@ public sealed class FiveMDataViewModel : INotifyPropertyChanged
             row.Bytes = null;
         }
 
-        var sizes = await TryMeasureAsync();
+        var (sizes, backups) = await TryReadAsync();
 
         // A newer measurement started meanwhile: its answer is the one to show.
         if (measurement != _measurement)
@@ -123,6 +144,9 @@ public sealed class FiveMDataViewModel : INotifyPropertyChanged
         }
 
         IsNotFound = sizes is null;
+        Backups = backups.Select(backup => new FiveMDataBackupRow(backup, _localizer)).ToArray();
+        Raise(nameof(Backups));
+        Raise(nameof(HasBackups));
 
         foreach (var row in Rows)
         {
@@ -140,49 +164,86 @@ public sealed class FiveMDataViewModel : INotifyPropertyChanged
     /// <summary>Clears the selected kinds. Never throws: every outcome ends in <see cref="ResultText"/>.</summary>
     public async Task ClearAsync()
     {
-        if (_cleaner is null || _isClearing || !HasSelection)
+        if (_cleaner is null || _isWorking || !HasSelection)
         {
             return;
         }
 
         var options = SelectedRows.Select(row => row.Option).ToArray();
-        SetClearing(true);
-        ReportFreed(0);
+        var progress = new SteppedProgress(new Progress<long>(ReportFreed));
+
+        await WorkAsync(
+            () => _localizer.Format("FiveMDataClearing", Size(0)),
+            async () =>
+            {
+                var result = await _cleaner.ClearAsync(options, progress);
+                return () => Describe(result);
+            },
+            backupFailureKey: "FiveMDataBackupFailed");
+    }
+
+    /// <summary>Puts a backup back. Never throws: every outcome ends in <see cref="ResultText"/>.</summary>
+    public async Task RestoreAsync(FiveMDataBackupRow row)
+    {
+        if (_cleaner is null || _isWorking)
+        {
+            return;
+        }
+
+        await WorkAsync(
+            () => _localizer.Get("FiveMDataRestoring"),
+            async () =>
+            {
+                var result = await _cleaner.RestoreAsync(row.Backup);
+                return () => Describe(result);
+            },
+            backupFailureKey: "FiveMDataRestoreFailed");
+    }
+
+    // One clean or restore: the rows are locked while it runs, its outcome is shown, and the
+    // sizes are read again.
+    private async Task WorkAsync(Func<string> running, Func<Task<Func<string>>> work, string backupFailureKey)
+    {
+        SetWorking(true);
+        SetResult(running);
+        Func<string> outcome;
 
         try
         {
-            var progress = new SteppedProgress(new Progress<long>(ReportFreed));
-            var result = await _cleaner.ClearAsync(options, progress);
-            SetClearing(false);
-            SetResult(() => Describe(result));
+            outcome = await work();
+        }
+        catch (FiveMBackupException)
+        {
+            outcome = () => _localizer.Get(backupFailureKey);
         }
         catch (Exception)
         {
-            SetClearing(false);
-            SetResult(() => _localizer.Get("StatusUnexpectedError"));
+            outcome = () => _localizer.Get("StatusUnexpectedError");
         }
 
+        SetWorking(false);
+        SetResult(outcome);
         await RefreshAsync();
     }
 
     private void ReportFreed(long bytes)
     {
         // A late report must not replace the outcome.
-        if (_isClearing)
+        if (_isWorking)
         {
             SetResult(() => _localizer.Format("FiveMDataClearing", Size(bytes)));
         }
     }
 
-    private async Task<IReadOnlyDictionary<FiveMDataOption, long>?> TryMeasureAsync()
+    private async Task<(IReadOnlyDictionary<FiveMDataOption, long>? Sizes, IReadOnlyList<FiveMDataBackup> Backups)> TryReadAsync()
     {
         try
         {
-            return _cleaner is null ? null : await _cleaner.MeasureAsync();
+            return _cleaner is null ? (null, []) : (await _cleaner.MeasureAsync(), await _cleaner.ListBackupsAsync());
         }
         catch (Exception)
         {
-            return null;
+            return (null, []);
         }
     }
 
@@ -193,13 +254,27 @@ public sealed class FiveMDataViewModel : INotifyPropertyChanged
             return _localizer.Get("FiveMDataCloseFiveM");
         }
 
-        return result.Incomplete.Count == 0
+        var freed = result.Incomplete.Count == 0
             ? _localizer.Format("FiveMDataFreed", Size(result.BytesFreed))
-            : _localizer.Format(
-                "FiveMDataFreedPartly",
-                Size(result.BytesFreed),
-                string.Join(", ", Rows.Where(row => result.Incomplete.Contains(row.Option)).Select(row => row.Name)));
+            : _localizer.Format("FiveMDataFreedPartly", Size(result.BytesFreed), Names(result.Incomplete));
+
+        return result.IsBackedUp ? $"{freed}. {_localizer.Get("FiveMDataBackupSaved")}" : freed;
     }
+
+    private string Describe(RestoreResult result)
+    {
+        if (result.IsFiveMRunning)
+        {
+            return _localizer.Get("FiveMDataCloseFiveM");
+        }
+
+        return result.Incomplete.Count == 0
+            ? _localizer.Get("FiveMDataRestored")
+            : _localizer.Format("FiveMDataRestoredPartly", Names(result.Incomplete));
+    }
+
+    private string Names(IReadOnlyList<FiveMDataOption> options) =>
+        string.Join(", ", options.Select(option => FiveMDataRow.NameOf(option, _localizer)));
 
     private string Size(long bytes) => ByteSize.Format(bytes, _localizer.Culture());
 
@@ -213,13 +288,13 @@ public sealed class FiveMDataViewModel : INotifyPropertyChanged
         }
     }
 
-    private void SetClearing(bool clearing)
+    private void SetWorking(bool working)
     {
-        _isClearing = clearing;
+        _isWorking = working;
 
         foreach (var row in Rows)
         {
-            row.IsLocked = clearing;
+            row.IsLocked = working;
         }
     }
 
@@ -246,6 +321,11 @@ public sealed class FiveMDataViewModel : INotifyPropertyChanged
         foreach (var group in Groups)
         {
             group.RaiseTexts();
+        }
+
+        foreach (var backup in Backups)
+        {
+            backup.RaiseTexts();
         }
 
         Raise(nameof(ResultText));
